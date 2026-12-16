@@ -1,1 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roll of Fate - RNG Game</title>
+<meta name="claude:search" content="A roll-and-collect RNG game. Tap Roll to draw a random item with weighted rarity odds, earn coins, buy luck and speed upgrades, unlock auto-roll, and fill out a collection.">
+<style>
+:root{--bg:#0e0f1a;--panel:#171a2b;--line:#262a44;--txt:#e8eaf6;--mut:#8b90b3;--acc:#7c5cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
+.stats{display:flex;gap:8px;margin-bottom:12px}
+.stat{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+</style>
+<div class="wrap">
+<h1>🎲 Roll of Fate</h1>
+<div class="stats">
+<div class="stat"><span>Coins</span><b id="coins">0</b></div>
+<div class="stat"><span>Rolls</span><b id="rolls">0</b></div>
+<div class="stat"><span>Luck</span><b id="luckv">x1.0</b></div>
+</div>
 
+<style>
+.stage{background:var(--panel);border:2px solid var(--line);border-radius:18px;text-align:center;padding:26px 12px 18px;margin-bottom:12px;transition:border-color .2s,box-shadow .3s}
+.emoji{font-size:72px;line-height:1.1;min-height:80px}
+.iname{font-size:22px;font-weight:700;margin-top:6px}
+.irar{font-size:13px;margin-top:2px;font-weight:600;letter-spacing:.5px}
+.iodds{font-size:12px;color:var(--mut);margin-top:2px;min-height:18px}
+.spin{animation:shake .12s infinite}
+@keyframes shake{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(-3px)}}
+.pop{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.btns{display:flex;gap:8px;margin-bottom:16px}
+button{font:inherit;color:var(--txt);border:0;border-radius:12px;padding:14px;cursor:pointer;touch-action:manipulation}
+#roll{flex:2;background:var(--acc);font-size:20px;font-weight:700}
+#roll:disabled{opacity:.5}
+#auto{flex:1;background:var(--panel);border:1px solid var(--line)}
+#auto.on{background:#1f7a4d}
+#auto:disabled{opacity:.4}
+</style>
+<div class="stage" id="stage">
+<div class="emoji" id="emoji">❔</div>
+<div class="iname" id="iname">Ready to roll</div>
+<div class="irar" id="irar"></div>
+<div class="iodds" id="iodds"></div>
+</div>
+<div class="btns">
+<button id="roll">ROLL</button>
+<button id="auto" disabled>Auto 🔒</button>
+</div>
+
+<style>
+h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.up{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.up small{color:var(--mut);display:block}
+.up button{background:#2a2f55;padding:10px 14px;white-space:nowrap}
+.up button:disabled{opacity:.4}
+</style>
+<h2>Upgrades</h2>
+<div id="ups"></div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px}
+.card .e{font-size:28px}
+.card.locked{opacity:.35}
+.card .n{margin-top:2px}
+.card .c{color:var(--mut);font-size:11px}
+.tier{margin:14px 0 6px;font-size:13px;font-weight:700}
+.reset{margin-top:24px;background:transparent;border:1px solid var(--line);color:var(--mut);padding:8px 12px;font-size:13px}
+</style>
+<h2>Collection <span id="colcount"></span></h2>
+<div id="col"></div>
+<style>
+.adm{background:var(--panel);border:1px dashed #ff4d6d;border-radius:12px;padding:10px 12px;margin-top:18px}
+.adm input{font:inherit;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;width:60%}
+.adm button{background:#ff4d6d;padding:8px 12px;margin-left:6px}
+.adm .grid button{background:#2a2f55;padding:6px 2px;margin:0;font-size:12px}
+</style>
+<h2>Admin</h2>
+<div class="adm" id="adm"></div>
+<button class="reset" id="reset">Reset save</button>
+</div>
+
+<script>
+const TIERS=[
+{n:'Common',w:5000,c:'#9aa0b8',v:1,items:[['🪨','Pebble'],['🍂','Dry Leaf'],['🥄','Old Spoon'],['🧦','Lost Sock']]},
+{n:'Uncommon',w:2500,c:'#5ee08a',v:3,items:[['🍀','Clover'],['🐚','Seashell'],['🔑','Rusty Key'],['🪶','Feather']]},
+{n:'Rare',w:1000,c:'#4aa8ff',v:10,items:[['💎','Sapphire'],['🦊','Fox Spirit'],['🗡️','Hero Blade']]},
+{n:'Epic',w:200,c:'#b36bff',v:50,items:[['🐉','Baby Dragon'],['🔮','Oracle Orb'],['👑','Lost Crown']]},
+{n:'Legendary',w:40,c:'#ffb02e',v:300,items:[['🌋','Magma Heart'],['🦄','Unicorn'],['⚡','Storm Core']]},
+{n:'Mythic',w:5,c:'#ff4d6d',v:2500,items:[['🌌','Galaxy Shard'],['☄️','Comet Soul']]},
+{n:'Divine',w:1,c:'#ffffff',v:25000,items:[['✨','The Origin']]}
+];
+const UPS=[
+{id:'luck',name:'Luck',desc:'+15% rarity luck per level',base:15,mult:1.6,max:30},
+{id:'speed',name:'Roll Speed',desc:'Faster rolls',base:25,mult:1.8,max:8},
+{id:'bonus',name:'Coin Bonus',desc:'+25% coins per level',base:40,mult:1.7,max:20},
+{id:'auto',name:'Auto-Roll',desc:'Unlocks auto-roll',base:150,mult:1,max:1}
+];
+const KEY='rof_save_v1';
+let S={coins:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{}};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv)S=Object.assign(S,x)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const luck=()=>1+S.lv.luck*.15;
+const cost=u=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
+const delay=()=>Math.max(250,900-S.lv.speed*80);
+function weights(){const L=luck();return TIERS.map((t,i)=>t.w*(i===0?1:L))}
+function pick(){
+const w=weights(),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
+for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return 0}
+function fmt(n){return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
+let busy=false,autoOn=false,timer=null;
+function roll(){
+if(busy)return;busy=true;$('roll').disabled=true;
+const st=$('stage');$('emoji').classList.add('spin');
+const spinI=setInterval(()=>{const t=TIERS[Math.floor(Math.random()*TIERS.length)];$('emoji').textContent=t.items[0][0]},70);
+setTimeout(()=>{
+clearInterval(spinI);$('emoji').classList.remove('spin');
+const ti=pick(),t=TIERS[ti],it=t.items[Math.floor(Math.random()*t.items.length)];
+const tot=weights().reduce((a,b)=>a+b,0),odds=Math.round(tot/weights()[ti]);
+const gain=Math.ceil(t.v*(1+S.lv.bonus*.25));
+S.coins+=gain;S.rolls++;
+const k=ti+'-'+it[1];const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
+$('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').offsetWidth;$('emoji').classList.add('pop');
+$('iname').textContent=it[1]+(isNew?' (NEW!)':'');
+$('irar').textContent=t.n.toUpperCase();$('irar').style.color=t.c;
+$('iodds').textContent='1 in '+odds.toLocaleString()+'  ·  +'+fmt(gain)+' coins';
+st.style.borderColor=t.c;st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
+busy=false;$('roll').disabled=false;
+render();save();
+if(autoOn)timer=setTimeout(roll,delay()*.6);
+},delay());
+}
+const ADMIN_HASH='fb09195430eb8a2ab6efe4c7032db9efd0c2df8e13cb02c9b086f415b4f420c0';
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function buy(id){
+const u=UPS.find(x=>x.id===id),c=cost(u);
+if(S.admin){S.lv[id]++;render();save();return}
+if(S.coins<c||S.lv[id]>=u.max)return;
+S.coins-=c;S.lv[id]++;render();save()}
+function renderAdmin(){
+const a=$('adm');
+if(!S.admin){a.innerHTML='<input id="acode" type="password" placeholder="Admin code"><button id="aok">Unlock</button><div id="amsg" style="font-size:12px;color:var(--mut);margin-top:6px"></div>';
+$('aok').onclick=async()=>{let ok=false;try{ok=(await sha($('acode').value))===ADMIN_HASH}catch(e){}if(ok){S.admin=true;save();renderAdmin();render()}else $('amsg').textContent='Wrong code'};return}
+a.innerHTML='<div style="margin-bottom:8px"><b>Admin mode ON</b> - everything is free, no upgrade caps.</div><div class="grid">'+
+TIERS.map((t,ti)=>t.items.map(it=>'<button data-g="'+ti+'-'+it[1]+'">'+it[0]+' '+it[1]+'</button>').join('')).join('')+
+'</div><div style="margin-top:8px"><button id="aoff">Exit admin</button></div>';
+a.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{S.found[b.dataset.g]=(S.found[b.dataset.g]||0)+1;render();save()});
+$('aoff').onclick=()=>{S.admin=false;save();renderAdmin();render()};
+}
+function render(){
+$('coins').textContent=S.admin?'∞':fmt(S.coins);$('rolls').textContent=S.rolls.toLocaleString();
+$('luckv').textContent='x'+luck().toFixed(2).replace(/\.?0+$/,'');
+const a=$('auto');a.disabled=!S.lv.auto;a.textContent=S.lv.auto?(autoOn?'Auto: ON':'Auto: OFF'):'Auto 🔒';a.classList.toggle('on',autoOn);
+$('ups').innerHTML=UPS.map(u=>{const lv=S.lv[u.id],maxed=lv>=u.max&&!S.admin,c=cost(u);
+return '<div class="up"><div><b>'+u.name+(u.max>1?' Lv '+lv:'')+'</b><small>'+u.desc+'</small></div><button data-u="'+u.id+'" '+(!S.admin&&(maxed||S.coins<c)?'disabled':'')+'>'+(S.admin?'FREE':maxed?'MAX':'🪙 '+fmt(c))+'</button></div>'}).join('');
+let tot=0,got=0;
+$('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const n=S.found[ti+'-'+it[1]]||0;if(n)got++;
+return '<div class="card'+(n?'':' locked')+'"><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n:'')+'</div></div>'}).join('')+'</div>').join('');
+$('colcount').textContent='('+got+'/'+tot+')';
+}
+$('roll').onclick=roll;
+$('auto').onclick=()=>{autoOn=!autoOn;if(autoOn)roll();else clearTimeout(timer);render()};
+$('ups').onclick=e=>{const b=e.target.closest('button[data-u]');if(b)buy(b.dataset.u)};
+$('reset').onclick=()=>{if(!$('reset').dataset.s){$('reset').dataset.s=1;$('reset').textContent='Tap again to confirm';setTimeout(()=>{delete $('reset').dataset.s;$('reset').textContent='Reset save'},3000);return}
+autoOn=false;clearTimeout(timer);S={coins:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{}};try{localStorage.removeItem(KEY)}catch(e){}
+$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.borderColor='';
+delete $('reset').dataset.s;$('reset').textContent='Reset save';renderAdmin();render()};
+renderAdmin();render();
+</script>
+</body>
+</html>
