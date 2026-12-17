@@ -1,1 +1,8 @@
-
+{
+  "name": "roll-of-fate",
+  "version": "1.0.0",
+  "description": "A roll-and-collect RNG game with accounts, friends and trading",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

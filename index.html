@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roll of Fate - RNG Game</title>
-<meta name="claude:search" content="A roll-and-collect RNG game. Tap Roll to draw a random item with weighted rarity odds, earn coins, buy luck and speed upgrades, unlock auto-roll, and fill out a collection. Has staff ranks and gift codes.">
+<meta name="claude:search" content="A roll-and-collect RNG game. Tap Roll to draw a random item with weighted rarity odds, earn coins, buy luck and speed upgrades, unlock auto-roll, and fill out a collection. Has staff ranks, gift codes, online accounts, friends and trading.">
 <style>
 :root{--bg:#0e0f1a;--panel:#171a2b;--line:#262a44;--txt:#e8eaf6;--mut:#8b90b3;--acc:#7c5cff}
 *{box-sizing:border-box}
@@ -92,6 +92,24 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 .box .grid button{background:#2a2f55;padding:6px 2px;margin:0;font-size:12px}
 .msg{font-size:12px;color:var(--mut);margin-top:6px;word-break:break-all}
 </style>
+<style>
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;display:inline-flex;gap:6px;align-items:center}
+.chip i{font-style:normal;color:#ff4d6d;cursor:pointer}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+.li button{margin:0 0 0 4px;padding:6px 10px;font-size:12px}
+.li .x{background:#2a2f55}
+.box input.sm{width:70px}
+.err{color:#ff7a7a}
+</style>
+<h2>Account</h2>
+<div class="box" id="acct"></div>
+<div id="social" style="display:none">
+<h2>Friends</h2>
+<div class="box" id="friends"></div>
+<h2>Trading</h2>
+<div class="box" id="trade"></div>
+</div>
 <h2>Redeem gift code</h2>
 <div class="box"><input id="rcode" placeholder="RG-..."><button id="rbtn">Redeem</button><div class="msg" id="rmsg"></div></div>
 <h2>Staff</h2>
@@ -129,7 +147,7 @@ const fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},f
 let S=fresh();
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv)S=Object.assign(S,x)}catch(e){}
 if(!S.used)S.used={};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}scheduleSync()}
 const $=id=>document.getElementById(id);
 const rk=()=>RANKS[S.rank]||null;
 const isCreator=()=>S.rank==='creator';
@@ -163,6 +181,90 @@ render();save();
 if(autoOn)timer=setTimeout(roll,delay()*.6);
 },delay());
 }
+// ---- accounts, friends, trading (needs the server)
+let TOKEN='',ME=null,VER=0,syncT=null,pollT=null,dirtyLocal=false;
+const draft={to:'',give:{},want:{},giveCr:0,wantCr:0};
+try{TOKEN=localStorage.getItem('rof_tok')||''}catch(e){}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(route,body,method){
+const r=await fetch('/api/'+route,{method:method||(body?'POST':'GET'),headers:Object.assign({'Content-Type':'application/json'},TOKEN?{Authorization:'Bearer '+TOKEN}:{}),body:body?JSON.stringify(body):undefined});
+let j={};try{j=await r.json()}catch(e){}
+if(r.status===401&&TOKEN&&route!=='login'&&route!=='register'){setToken('');renderAll()}
+if(!r.ok){const e=new Error(j.error||('Error '+r.status));e.status=r.status;throw e}
+return j}
+function setToken(t){TOKEN=t;try{t?localStorage.setItem('rof_tok',t):localStorage.removeItem('rof_tok')}catch(e){}
+clearInterval(pollT);ME=null;if(t)pollT=setInterval(()=>loadMe(false),8000)}
+function scheduleSync(){if(!TOKEN)return;dirtyLocal=true;clearTimeout(syncT);syncT=setTimeout(pushState,1200)}
+async function pushState(){
+if(!TOKEN)return;
+try{await api('state',{state:S,ver:VER},'PUT');dirtyLocal=false}
+catch(e){if(e.status===409){dirtyLocal=false;await loadMe(true)}}}
+async function loadMe(apply){
+if(!TOKEN)return;
+try{
+const m=await api('me');ME=m;
+if(apply||(!dirtyLocal&&m.ver!==VER)){S=Object.assign(fresh(),m.state);if(!S.used)S.used={};VER=m.ver;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();renderStaff()}
+renderAll()}catch(e){}}
+function renderAll(){renderAcct();renderFriends();renderTrade()}
+const itemLabel=k=>{const [ti,...n]=k.split('-');const nm=n.join('-');const t=TIERS[+ti];const it=t&&t.items.find(i=>i[1]===nm);return (it?it[0]+' ':'')+nm};
+const sideText=sd=>{const a=Object.entries(sd.items||{}).map(([k,v])=>v+'x '+itemLabel(k));if(sd.credits)a.push(sd.credits.toLocaleString()+' credits');return a.length?a.join(', '):'nothing'};
+function renderAcct(){
+const a=$('acct');$('social').style.display=TOKEN?'':'none';
+if(!TOKEN){a.innerHTML='<div style="font-size:13px;color:var(--mut)">Sign in to save your progress online, add friends and trade.</div><div class="row"><input id="au" placeholder="Username" autocapitalize="none" autocomplete="username"></div><div class="row"><input id="ap" type="password" placeholder="Password" autocomplete="current-password"></div><div class="row"><button id="alog">Sign in</button><button id="areg">Create account</button></div><div class="msg err" id="amsg"></div>';
+const go=async reg=>{const m=$('amsg');m.textContent='';
+try{const j=await api(reg?'register':'login',{user:$('au').value.trim(),pass:$('ap').value,state:reg?S:undefined});
+setToken(j.token);VER=0;await loadMe(true);if(!reg&&ME&&!ME.state)await pushState()}
+catch(e){m.textContent=e.message}};
+$('alog').onclick=()=>go(false);$('areg').onclick=()=>go(true);return}
+a.innerHTML='<div class="li" style="border:0;padding:0"><span>Signed in as <b>'+esc(ME?ME.user:'...')+'</b></span><button id="aout" class="x">Sign out</button></div>';
+$('aout').onclick=async()=>{try{await api('logout',{})}catch(e){}setToken('');renderAll()}}
+function renderFriends(){
+const a=$('friends');if(!TOKEN||!ME){a.innerHTML='';return}
+const keep=$('fadd')?$('fadd').value:'';
+a.innerHTML='<div class="row" style="margin-top:0"><input id="fadd" placeholder="Add friend by username" autocapitalize="none"><button id="fbtn">Add</button></div><div class="msg" id="fmsg"></div>'+
+(ME.incoming.length?'<div class="sub">Friend requests</div>'+ME.incoming.map(n=>'<div class="li"><span>'+esc(n)+'</span><span><button data-fr="'+esc(n)+'" data-ok="1">Accept</button><button class="x" data-fr="'+esc(n)+'">Decline</button></span></div>').join(''):'')+
+'<div class="sub">Your friends ('+ME.friends.length+')</div>'+(ME.friends.length?ME.friends.map(n=>'<div class="li"><span>'+esc(n)+'</span><span><button data-tr="'+esc(n)+'">Trade</button><button class="x" data-rm="'+esc(n)+'">Remove</button></span></div>').join(''):'<div class="msg">No friends yet.</div>')+
+(ME.outgoing.length?'<div class="msg">Waiting for: '+ME.outgoing.map(esc).join(', ')+'</div>':'');
+$('fadd').value=keep;
+$('fbtn').onclick=async()=>{const v=$('fadd').value.trim();if(!v)return;try{await api('friend/request',{user:v});$('fadd').value='';await loadMe(false);$('fmsg').textContent='Request sent.'}catch(e){$('fmsg').textContent=e.message}};
+a.querySelectorAll('[data-fr]').forEach(b=>b.onclick=async()=>{await api('friend/respond',{user:b.dataset.fr,accept:!!b.dataset.ok}).catch(()=>{});loadMe(false)});
+a.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await api('friend/remove',{user:b.dataset.rm}).catch(()=>{});if(draft.to===b.dataset.rm)draft.to='';loadMe(false)});
+a.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{draft.to=b.dataset.tr;renderTrade();$('trade').scrollIntoView({behavior:'smooth'})})}
+function chips(side,which){return Object.entries(draft[side]).map(([k,v])=>'<span class="chip">'+v+'x '+esc(itemLabel(k))+' <i data-rd="'+which+'|'+esc(k)+'">✕</i></span>').join('')}
+function renderTrade(){
+const a=$('trade');if(!TOKEN||!ME){a.innerHTML='';return}
+if(!ME.friends.includes(draft.to))draft.to='';
+const mine=Object.entries(S.found).filter(([k,v])=>v>0);
+const all=[];TIERS.forEach((t,ti)=>t.items.forEach(it=>all.push([ti+'-'+it[1],it[0]+' '+it[1]])));
+const opt=(arr,f)=>arr.map(f).join('');
+const pend=ME.trades.filter(t=>t.status==='pending');
+const inc=pend.filter(t=>!t.mine),out=pend.filter(t=>t.mine);
+const done=ME.trades.filter(t=>t.status!=='pending').slice(0,5);
+a.innerHTML=
+'<div class="sub" style="margin-top:0">New offer</div>'+
+(ME.friends.length?'<div class="row"><select id="tto"><option value="">Choose a friend</option>'+opt(ME.friends,n=>'<option'+(n===draft.to?' selected':'')+'>'+esc(n)+'</option>')+'</select></div>':'<div class="msg">Add a friend first.</div>')+
+'<div class="sub">You give</div><div class="row"><select id="gsel">'+(mine.length?opt(mine,([k,v])=>'<option value="'+esc(k)+'">'+esc(itemLabel(k))+' (you have '+v+')</option>'):'<option value="">No items yet</option>')+'</select><input class="sm" id="gqty" type="number" min="1" value="1"><button id="gadd">Add</button></div><div class="row">'+chips('give','g')+'</div>'+
+'<div class="row"><input class="sm" id="gcr" type="number" min="0" placeholder="Credits" value="'+(draft.giveCr||'')+'"><span class="msg" style="margin:0">credits (you have '+S.credits.toLocaleString()+')</span></div>'+
+'<div class="sub">You want</div><div class="row"><select id="wsel">'+opt(all,([k,l])=>'<option value="'+esc(k)+'">'+esc(l)+'</option>')+'</select><input class="sm" id="wqty" type="number" min="1" value="1"><button id="wadd">Add</button></div><div class="row">'+chips('want','w')+'</div>'+
+'<div class="row"><input class="sm" id="wcr" type="number" min="0" placeholder="Credits" value="'+(draft.wantCr||'')+'"><span class="msg" style="margin:0">credits</span></div>'+
+'<div class="row"><button id="tsend" style="margin:0">Send offer</button></div><div class="msg" id="tmsg"></div>'+
+(inc.length?'<div class="sub">Offers for you</div>'+inc.map(t=>'<div class="li"><span><b>'+esc(t.from)+'</b> gives '+esc(sideText(t.give))+' for '+esc(sideText(t.want))+'</span><span><button data-ta="'+t.id+'">Accept</button><button class="x" data-td="'+t.id+'">Decline</button></span></div>').join(''):'')+
+(out.length?'<div class="sub">Your open offers</div>'+out.map(t=>'<div class="li"><span>To <b>'+esc(t.to)+'</b>: you give '+esc(sideText(t.give))+' for '+esc(sideText(t.want))+'</span><button class="x" data-tc="'+t.id+'">Cancel</button></div>').join(''):'')+
+(done.length?'<div class="sub">Recent</div>'+done.map(t=>'<div class="msg">'+esc(t.from)+' → '+esc(t.to)+': '+esc(t.status)+'</div>').join(''):'');
+const msg=t=>$('tmsg').textContent=t;
+const rd=()=>{draft.giveCr=Math.floor(+$('gcr').value)||0;draft.wantCr=Math.floor(+$('wcr').value)||0;draft.to=$('tto')?$('tto').value:draft.to};
+if($('tto'))$('tto').onchange=rd;
+$('gadd').onclick=()=>{rd();const k=$('gsel').value,n=Math.floor(+$('gqty').value);if(!k||!(n>0))return;
+const have=S.found[k]||0;draft.give[k]=Math.min(have,(draft.give[k]||0)+n);renderTrade()};
+$('wadd').onclick=()=>{rd();const k=$('wsel').value,n=Math.floor(+$('wqty').value);if(!k||!(n>0))return;draft.want[k]=Math.min(1e6,(draft.want[k]||0)+n);renderTrade()};
+a.querySelectorAll('[data-rd]').forEach(i=>i.onclick=()=>{rd();const [w,k]=i.dataset.rd.split('|');delete draft[w==='g'?'give':'want'][k];renderTrade()});
+$('tsend').onclick=async()=>{rd();if(!draft.to)return msg('Choose a friend.');
+if(draft.giveCr>S.credits)return msg("You don't have that many credits.");
+try{await api('trade/offer',{to:draft.to,give:{items:draft.give,credits:draft.giveCr},want:{items:draft.want,credits:draft.wantCr}});
+draft.give={};draft.want={};draft.giveCr=0;draft.wantCr=0;await loadMe(false);msg('Offer sent!')}catch(e){msg(e.message)}};
+a.querySelectorAll('[data-ta]').forEach(b=>b.onclick=async()=>{try{await api('trade/respond',{id:+b.dataset.ta,accept:true});await loadMe(true)}catch(e){msg(e.message)}});
+a.querySelectorAll('[data-td]').forEach(b=>b.onclick=async()=>{await api('trade/respond',{id:+b.dataset.td,accept:false}).catch(()=>{});loadMe(false)});
+a.querySelectorAll('[data-tc]').forEach(b=>b.onclick=async()=>{await api('trade/cancel',{id:+b.dataset.tc}).catch(()=>{});loadMe(false)})}
 // ---- crypto helpers
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function sha(t){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))}
@@ -242,10 +344,11 @@ $('rbtn').onclick=redeem;
 $('auto').onclick=()=>{autoOn=!autoOn;if(autoOn)roll();else clearTimeout(timer);render()};
 $('ups').onclick=e=>{const b=e.target.closest('button[data-u]');if(b)buy(b.dataset.u)};
 $('reset').onclick=()=>{if(!$('reset').dataset.s){$('reset').dataset.s=1;$('reset').textContent='Tap again to confirm';setTimeout(()=>{delete $('reset').dataset.s;$('reset').textContent='Reset save'},3000);return}
-autoOn=false;clearTimeout(timer);S=fresh();try{localStorage.removeItem(KEY)}catch(e){}
+autoOn=false;clearTimeout(timer);S=fresh();try{localStorage.removeItem(KEY)}catch(e){}save();
 $('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.borderColor='';
 delete $('reset').dataset.s;$('reset').textContent='Reset save';renderStaff();render()};
-renderStaff();render();
+renderStaff();render();renderAll();
+if(TOKEN){setToken(TOKEN);loadMe(true)}
 </script>
 </body>
 </html>
