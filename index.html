@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roll of Fate - RNG Game</title>
-<meta name="claude:search" content="A roll-and-collect RNG game. Tap Roll to draw a random item with weighted rarity odds, earn coins, buy luck and speed upgrades, unlock auto-roll, and fill out a collection.">
+<meta name="claude:search" content="A roll-and-collect RNG game. Tap Roll to draw a random item with weighted rarity odds, earn coins, buy luck and speed upgrades, unlock auto-roll, and fill out a collection. Has staff ranks and gift codes.">
 <style>
 :root{--bg:#0e0f1a;--panel:#171a2b;--line:#262a44;--txt:#e8eaf6;--mut:#8b90b3;--acc:#7c5cff}
 *{box-sizing:border-box}
@@ -17,14 +17,15 @@ body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans
 .wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
 h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
 .stats{display:flex;gap:8px;margin-bottom:12px}
-.stat{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
-.stat b{display:block;font-size:18px}
+.stat{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+.stat b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis}
 .stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 </style>
 <div class="wrap">
-<h1>🎲 Roll of Fate</h1>
+<h1>🎲 Roll of Fate <span id="badge" style="font-size:13px"></span></h1>
 <div class="stats">
-<div class="stat"><span>Coins</span><b id="coins">0</b></div>
+<div class="stat"><span>Points</span><b id="coins">0</b></div>
+<div class="stat"><span>Credits</span><b id="credits">0</b></div>
 <div class="stat"><span>Rolls</span><b id="rolls">0</b></div>
 <div class="stat"><span>Luck</span><b id="luckv">x1.0</b></div>
 </div>
@@ -80,14 +81,21 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 </style>
 <h2>Collection <span id="colcount"></span></h2>
 <div id="col"></div>
+
 <style>
-.adm{background:var(--panel);border:1px dashed #ff4d6d;border-radius:12px;padding:10px 12px;margin-top:18px}
-.adm input{font:inherit;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;width:60%}
-.adm button{background:#ff4d6d;padding:8px 12px;margin-left:6px}
-.adm .grid button{background:#2a2f55;padding:6px 2px;margin:0;font-size:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.box.staff{border:1px dashed #ff4d6d}
+.box.creator{border:2px solid #ffb02e;box-shadow:0 0 18px #ffb02e55}
+.box input,.box select{font:inherit;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;width:58%;max-width:100%}
+.box button{background:#7c5cff;padding:8px 12px;margin-left:6px;font-size:14px}
+.box .sub{margin-top:12px;font-size:13px;color:var(--mut)}
+.box .grid button{background:#2a2f55;padding:6px 2px;margin:0;font-size:12px}
+.msg{font-size:12px;color:var(--mut);margin-top:6px;word-break:break-all}
 </style>
-<h2>Admin</h2>
-<div class="adm" id="adm"></div>
+<h2>Redeem gift code</h2>
+<div class="box"><input id="rcode" placeholder="RG-..."><button id="rbtn">Redeem</button><div class="msg" id="rmsg"></div></div>
+<h2>Staff</h2>
+<div class="box staff" id="staff"></div>
 <button class="reset" id="reset">Reset save</button>
 </div>
 
@@ -107,11 +115,24 @@ const UPS=[
 {id:'bonus',name:'Coin Bonus',desc:'+25% coins per level',base:40,mult:1.7,max:20},
 {id:'auto',name:'Auto-Roll',desc:'Unlocks auto-roll',base:150,mult:1,max:1}
 ];
+// Ranks. Only SHA-256 hashes of the codes are stored here. Client-side only: this keeps casual players out, it is not real security.
+const RANKS={
+admin:{n:'Admin',cap:5e6,h:'2420fcb50911b7c2c5115c77dc8cc3a63e80bd8c87eba7118edcd2fda0a884cd',c:'#4aa8ff'},
+headadmin:{n:'Head Admin',cap:5e7,h:'959b1c4764333ffe11106e2af5f1fbbf57646dcfdf09c46e53573ededef268f2',c:'#b36bff'},
+owner:{n:'Owner',cap:1e8,h:'10f0e72ba9c426bf325f18754b7b4e345802b2deb75136e93044b46d8a07c870',c:'#ff4d6d'},
+creator:{n:'Creator',cap:Infinity,h:'5efe3cfdf69a7121da173bcdbe44671cfcba00aab0db0e87b682e3f8d3ecbb7d',c:'#ffb02e'}
+};
+const GIFT_CAP=500000;
+const GKEY='71f8e24c60ef50536ca27099cb04caf7';
 const KEY='rof_save_v1';
-let S={coins:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{}};
+const fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',used:{}});
+let S=fresh();
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv)S=Object.assign(S,x)}catch(e){}
+if(!S.used)S.used={};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
+const rk=()=>RANKS[S.rank]||null;
+const isCreator=()=>S.rank==='creator';
 const luck=()=>1+S.lv.luck*.15;
 const cost=u=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
 const delay=()=>Math.max(250,900-S.lv.speed*80);
@@ -119,7 +140,7 @@ function weights(){const L=luck();return TIERS.map((t,i)=>t.w*(i===0?1:L))}
 function pick(){
 const w=weights(),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
 for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return 0}
-function fmt(n){return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
+function fmt(n){return n>=1e12?(n/1e12).toFixed(2)+'T':n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
 let busy=false,autoOn=false,timer=null;
 function roll(){
 if(busy)return;busy=true;$('roll').disabled=true;
@@ -135,49 +156,96 @@ const k=ti+'-'+it[1];const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
 $('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').offsetWidth;$('emoji').classList.add('pop');
 $('iname').textContent=it[1]+(isNew?' (NEW!)':'');
 $('irar').textContent=t.n.toUpperCase();$('irar').style.color=t.c;
-$('iodds').textContent='1 in '+odds.toLocaleString()+'  ·  +'+fmt(gain)+' coins';
+$('iodds').textContent='1 in '+odds.toLocaleString()+'  ·  +'+fmt(gain)+' points';
 st.style.borderColor=t.c;st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
 busy=false;$('roll').disabled=false;
 render();save();
 if(autoOn)timer=setTimeout(roll,delay()*.6);
 },delay());
 }
-const ADMIN_HASH='fb09195430eb8a2ab6efe4c7032db9efd0c2df8e13cb02c9b086f415b4f420c0';
-async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+// ---- crypto helpers
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function sha(t){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))}
+async function sign(t){
+const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(GKEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+return hex(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(t))).slice(0,16)}
+const b64e=s=>btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));
+function nonce(){const a=new Uint8Array(6);crypto.getRandomValues(a);return hex(a)}
+async function makeGift(type,val){const p=type+'|'+val+'|'+nonce();return 'RG-'+b64e(p)+'.'+await sign(p)}
+// ---- buying
 function buy(id){
 const u=UPS.find(x=>x.id===id),c=cost(u);
-if(S.admin){S.lv[id]++;render();save();return}
-if(S.coins<c||S.lv[id]>=u.max)return;
-S.coins-=c;S.lv[id]++;render();save()}
-function renderAdmin(){
-const a=$('adm');
-if(!S.admin){a.innerHTML='<input id="acode" type="password" placeholder="Admin code"><button id="aok">Unlock</button><div id="amsg" style="font-size:12px;color:var(--mut);margin-top:6px"></div>';
-$('aok').onclick=async()=>{let ok=false;try{ok=(await sha($('acode').value))===ADMIN_HASH}catch(e){}if(ok){S.admin=true;save();renderAdmin();render()}else $('amsg').textContent='Wrong code'};return}
-a.innerHTML='<div style="margin-bottom:8px"><b>Admin mode ON</b> - everything is free, no upgrade caps.</div><div class="grid">'+
-TIERS.map((t,ti)=>t.items.map(it=>'<button data-g="'+ti+'-'+it[1]+'">'+it[0]+' '+it[1]+'</button>').join('')).join('')+
-'</div><div style="margin-top:8px"><button id="aoff">Exit admin</button></div>';
+if(isCreator()){S.lv[id]++;render();save();return}
+if(S.lv[id]>=u.max)return;
+if(S.coins>=c)S.coins-=c;else if(S.credits>=c)S.credits-=c;else return;
+S.lv[id]++;render();save()}
+// ---- redeem gift codes
+async function redeem(){
+const m=$('rmsg'),raw=$('rcode').value.trim();
+try{
+if(!raw.startsWith('RG-')||!raw.includes('.'))throw 0;
+const [b,sig]=raw.slice(3).split('.');const p=b64d(b);
+if(sig!==await sign(p))throw 0;
+const [type,val,nc]=p.split('|');
+if(S.used[nc]){m.textContent='That code was already used on this device.';return}
+if(type==='c'){const n=Math.floor(+val);if(!(n>0))throw 0;S.credits+=n;m.textContent='Got '+n.toLocaleString()+' credits!'}
+else if(type==='r'&&RANKS[val]){S.rank=val;m.textContent='You are now '+RANKS[val].n+'!'}
+else throw 0;
+S.used[nc]=1;$('rcode').value='';render();save();renderStaff();
+}catch(e){m.textContent='Invalid code.'}}
+// ---- staff panel
+function renderStaff(){
+const a=$('staff'),r=rk();
+a.className='box staff'+(isCreator()?' creator':'');
+if(!r){a.innerHTML='<input id="scode" type="password" placeholder="Rank code"><button id="sok">Unlock</button><div class="msg" id="smsg"></div>';
+$('sok').onclick=async()=>{const h=await sha($('scode').value.trim());const k=Object.keys(RANKS).find(x=>RANKS[x].h===h);
+if(k){S.rank=k;save();renderStaff();render()}else $('smsg').textContent='Wrong code'};return}
+const capTxt=r.cap===Infinity?'unlimited':fmt(r.cap);
+a.innerHTML='<div><b style="color:'+r.c+'">'+(isCreator()?'✨ ':'')+r.n+'</b> - points limit: '+capTxt+(isCreator()?' · upgrades free':'')+'</div>'+
+'<div class="sub">Add points</div><input id="pamt" type="number" min="1" placeholder="Amount"><button id="padd">Add</button>'+
+'<div class="sub">Give credits (max '+(isCreator()?'any amount':GIFT_CAP.toLocaleString())+' per gift code)</div><input id="camt" type="number" min="1" placeholder="Credits"><button id="cgen">Create code</button>'+
+(isCreator()?'<div class="sub">Give a rank</div><select id="rsel"><option value="admin">Admin</option><option value="headadmin">Head Admin</option><option value="owner">Owner</option></select><button id="rgen">Create code</button>':'')+
+'<div class="msg" id="smsg"></div><input id="gout" readonly placeholder="Gift code appears here" style="margin-top:6px;width:72%"><button id="gcopy">Copy</button>'+
+'<div class="sub">Get any item</div><div class="grid">'+TIERS.map((t,ti)=>t.items.map(it=>'<button data-g="'+ti+'-'+it[1]+'">'+it[0]+' '+it[1]+'</button>').join('')).join('')+'</div>'+
+'<div style="margin-top:10px"><button id="slogout" style="background:#2a2f55;margin:0">Log out of staff</button></div>';
+const msg=t=>$('smsg').textContent=t;
+$('padd').onclick=()=>{const n=Math.floor(+$('pamt').value);if(!(n>0))return msg('Enter an amount.');
+if(r.cap!==Infinity){if(S.coins>=r.cap)return msg('You are already at your limit of '+fmt(r.cap)+'.');
+const add=Math.min(n,r.cap-S.coins);S.coins+=add;msg('Added '+fmt(add)+(add<n?' (limit reached).':'.'))}
+else{S.coins+=n;msg('Added '+fmt(n)+'.')}
+render();save()};
+$('cgen').onclick=async()=>{const n=Math.floor(+$('camt').value);if(!(n>0))return msg('Enter an amount.');
+if(!isCreator()&&n>GIFT_CAP)return msg('Your limit is '+GIFT_CAP.toLocaleString()+' credits per gift code.');
+$('gout').value=await makeGift('c',n);msg('Share this code. It gives '+n.toLocaleString()+' credits to whoever redeems it.')};
+if(isCreator())$('rgen').onclick=async()=>{const k=$('rsel').value;$('gout').value=await makeGift('r',k);msg('Share this code. It gives the '+RANKS[k].n+' rank.')};
+$('gcopy').onclick=async()=>{const v=$('gout').value;if(!v)return;try{await navigator.clipboard.writeText(v);msg('Copied.')}catch(e){$('gout').select();msg('Select and copy the code manually.')}};
 a.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{S.found[b.dataset.g]=(S.found[b.dataset.g]||0)+1;render();save()});
-$('aoff').onclick=()=>{S.admin=false;save();renderAdmin();render()};
+$('slogout').onclick=()=>{S.rank='';save();renderStaff();render()};
 }
 function render(){
-$('coins').textContent=S.admin?'∞':fmt(S.coins);$('rolls').textContent=S.rolls.toLocaleString();
+const r=rk();
+$('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('luckv').textContent='x'+luck().toFixed(2).replace(/\.?0+$/,'');
+$('badge').textContent=r?'['+r.n+']':'';$('badge').style.color=r?r.c:'';
 const a=$('auto');a.disabled=!S.lv.auto;a.textContent=S.lv.auto?(autoOn?'Auto: ON':'Auto: OFF'):'Auto 🔒';a.classList.toggle('on',autoOn);
-$('ups').innerHTML=UPS.map(u=>{const lv=S.lv[u.id],maxed=lv>=u.max&&!S.admin,c=cost(u);
-return '<div class="up"><div><b>'+u.name+(u.max>1?' Lv '+lv:'')+'</b><small>'+u.desc+'</small></div><button data-u="'+u.id+'" '+(!S.admin&&(maxed||S.coins<c)?'disabled':'')+'>'+(S.admin?'FREE':maxed?'MAX':'🪙 '+fmt(c))+'</button></div>'}).join('');
+$('ups').innerHTML=UPS.map(u=>{const lv=S.lv[u.id],maxed=lv>=u.max&&!isCreator(),c=cost(u);
+const dis=!isCreator()&&(maxed||(S.coins<c&&S.credits<c));
+return '<div class="up"><div><b>'+u.name+(u.max>1?' Lv '+lv:'')+'</b><small>'+u.desc+'</small></div><button data-u="'+u.id+'" '+(dis?'disabled':'')+'>'+(isCreator()?'FREE':maxed?'MAX':'🪙 '+fmt(c))+'</button></div>'}).join('');
 let tot=0,got=0;
 $('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const n=S.found[ti+'-'+it[1]]||0;if(n)got++;
 return '<div class="card'+(n?'':' locked')+'"><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n:'')+'</div></div>'}).join('')+'</div>').join('');
 $('colcount').textContent='('+got+'/'+tot+')';
 }
 $('roll').onclick=roll;
+$('rbtn').onclick=redeem;
 $('auto').onclick=()=>{autoOn=!autoOn;if(autoOn)roll();else clearTimeout(timer);render()};
 $('ups').onclick=e=>{const b=e.target.closest('button[data-u]');if(b)buy(b.dataset.u)};
 $('reset').onclick=()=>{if(!$('reset').dataset.s){$('reset').dataset.s=1;$('reset').textContent='Tap again to confirm';setTimeout(()=>{delete $('reset').dataset.s;$('reset').textContent='Reset save'},3000);return}
-autoOn=false;clearTimeout(timer);S={coins:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{}};try{localStorage.removeItem(KEY)}catch(e){}
+autoOn=false;clearTimeout(timer);S=fresh();try{localStorage.removeItem(KEY)}catch(e){}
 $('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.borderColor='';
-delete $('reset').dataset.s;$('reset').textContent='Reset save';renderAdmin();render()};
-renderAdmin();render();
+delete $('reset').dataset.s;$('reset').textContent='Reset save';renderStaff();render()};
+renderStaff();render();
 </script>
 </body>
 </html>
