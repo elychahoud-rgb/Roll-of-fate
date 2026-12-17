@@ -21,8 +21,24 @@ h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
 .stat b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis}
 .stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 </style>
-<div class="wrap">
+<style>
+#gate{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.gbox{width:100%;max-width:360px;text-align:center}
+.gbox h1{font-size:30px;margin:0 0 6px}
+.gsub{color:var(--mut);margin-bottom:18px}
+.gbox input{display:block;width:100%;font:inherit;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.gbox .row{display:flex;gap:8px;margin-top:4px}
+.gbox button{flex:1;background:var(--acc);padding:14px;font-weight:700}
+.gbox button.alt{background:var(--panel);border:1px solid var(--line);font-weight:400}
+.nav{display:flex;gap:8px;margin-bottom:12px}
+.nav button{flex:1;background:var(--panel);border:1px solid var(--line);padding:10px;font-size:14px}
+.nav button.on{background:var(--acc);border-color:var(--acc)}
+</style>
+<div id="gate"></div>
+<div class="wrap" id="app">
 <h1>🎲 Roll of Fate <span id="badge" style="font-size:13px"></span></h1>
+<div class="nav"><button id="tg" class="on">🎲 Game</button><button id="ts">👥 Friends &amp; Trading<span id="reqn"></span></button></div>
+<div id="tabgame">
 <div class="stats">
 <div class="stat"><span>Points</span><b id="coins">0</b></div>
 <div class="stat"><span>Credits</span><b id="credits">0</b></div>
@@ -102,6 +118,13 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 .box input.sm{width:70px}
 .err{color:#ff7a7a}
 </style>
+<h2>Redeem gift code</h2>
+<div class="box"><input id="rcode" placeholder="RG-..."><button id="rbtn">Redeem</button><div class="msg" id="rmsg"></div></div>
+<h2>Staff</h2>
+<div class="box staff" id="staff"></div>
+<button class="reset" id="reset">Reset save</button>
+</div>
+<div id="tabsocial" style="display:none">
 <h2>Account</h2>
 <div class="box" id="acct"></div>
 <div id="social" style="display:none">
@@ -110,11 +133,7 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <h2>Trading</h2>
 <div class="box" id="trade"></div>
 </div>
-<h2>Redeem gift code</h2>
-<div class="box"><input id="rcode" placeholder="RG-..."><button id="rbtn">Redeem</button><div class="msg" id="rmsg"></div></div>
-<h2>Staff</h2>
-<div class="box staff" id="staff"></div>
-<button class="reset" id="reset">Reset save</button>
+</div>
 </div>
 
 <script>
@@ -205,19 +224,30 @@ try{
 const m=await api('me');ME=m;
 if(apply||(!dirtyLocal&&m.ver!==VER)){S=Object.assign(fresh(),m.state);if(!S.used)S.used={};VER=m.ver;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();renderStaff()}
 renderAll()}catch(e){}}
-function renderAll(){renderAcct();renderFriends();renderTrade()}
+function renderAll(){renderGate();renderAcct();renderFriends();renderTrade();
+const n=ME?ME.incoming.length+ME.trades.filter(t=>t.status==='pending'&&!t.mine).length:0;$('reqn').textContent=n?' ('+n+')':''}
+function showTab(t){$('tabgame').style.display=t==='g'?'':'none';$('tabsocial').style.display=t==='s'?'':'none';$('tg').classList.toggle('on',t==='g');$('ts').classList.toggle('on',t==='s')}
 const itemLabel=k=>{const [ti,...n]=k.split('-');const nm=n.join('-');const t=TIERS[+ti];const it=t&&t.items.find(i=>i[1]===nm);return (it?it[0]+' ':'')+nm};
 const sideText=sd=>{const a=Object.entries(sd.items||{}).map(([k,v])=>v+'x '+itemLabel(k));if(sd.credits)a.push(sd.credits.toLocaleString()+' credits');return a.length?a.join(', '):'nothing'};
 function renderAcct(){
 const a=$('acct');$('social').style.display=TOKEN?'':'none';
-if(!TOKEN){a.innerHTML='<div style="font-size:13px;color:var(--mut)">Sign in to save your progress online, add friends and trade.</div><div class="row"><input id="au" placeholder="Username" autocapitalize="none" autocomplete="username"></div><div class="row"><input id="ap" type="password" placeholder="Password" autocomplete="current-password"></div><div class="row"><button id="alog">Sign in</button><button id="areg">Create account</button></div><div class="msg err" id="amsg"></div>';
-const go=async reg=>{const m=$('amsg');m.textContent='';
-try{const j=await api(reg?'register':'login',{user:$('au').value.trim(),pass:$('ap').value,state:reg?S:undefined});
-setToken(j.token);VER=0;await loadMe(true);if(!reg&&ME&&!ME.state)await pushState()}
-catch(e){m.textContent=e.message}};
-$('alog').onclick=()=>go(false);$('areg').onclick=()=>go(true);return}
+if(!TOKEN){a.innerHTML='';return}
 a.innerHTML='<div class="li" style="border:0;padding:0"><span>Signed in as <b>'+esc(ME?ME.user:'...')+'</b></span><button id="aout" class="x">Sign out</button></div>';
-$('aout').onclick=async()=>{try{await api('logout',{})}catch(e){}setToken('');renderAll()}}
+$('aout').onclick=async()=>{try{await api('logout',{})}catch(e){}autoOn=false;clearTimeout(timer);setToken('');renderAll()}}
+let gateBuilt=false;
+function renderGate(){
+const g=$('gate'),on=!TOKEN;g.style.display=on?'flex':'none';$('app').style.display=on?'none':'';
+if(!on)return;
+showTab('g');
+if(gateBuilt){$('ap').value='';return}
+gateBuilt=true;
+g.innerHTML='<div class="gbox"><h1>🎲 Roll of Fate</h1><div class="gsub">Sign in or create an account to play</div><input id="au" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="ap" type="password" placeholder="Password" autocomplete="current-password"><div class="row"><button id="alog">Sign in</button><button id="areg" class="alt">Create account</button></div><div class="msg err" id="amsg"></div></div>';
+const go=async reg=>{const m=$('amsg');m.textContent='';const u=$('au').value.trim(),p=$('ap').value;
+if(!u||!p){m.textContent='Enter a username and password.';return}
+try{const j=await api(reg?'register':'login',{user:u,pass:p,state:reg?S:undefined});setToken(j.token);VER=0;await loadMe(true)}
+catch(e){m.textContent=e.message}};
+$('alog').onclick=()=>go(false);$('areg').onclick=()=>go(true);
+$('ap').onkeydown=e=>{if(e.key==='Enter')go(false)}}
 function renderFriends(){
 const a=$('friends');if(!TOKEN||!ME){a.innerHTML='';return}
 const keep=$('fadd')?$('fadd').value:'';
@@ -340,6 +370,7 @@ return '<div class="card'+(n?'':' locked')+'"><div class="e">'+(n?it[0]:'❔')+'
 $('colcount').textContent='('+got+'/'+tot+')';
 }
 $('roll').onclick=roll;
+$('tg').onclick=()=>showTab('g');$('ts').onclick=()=>showTab('s');
 $('rbtn').onclick=redeem;
 $('auto').onclick=()=>{autoOn=!autoOn;if(autoOn)roll();else clearTimeout(timer);render()};
 $('ups').onclick=e=>{const b=e.target.closest('button[data-u]');if(b)buy(b.dataset.u)};
