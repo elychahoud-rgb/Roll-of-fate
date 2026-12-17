@@ -67,6 +67,8 @@ function authUser(req) {
 }
 
 const RANKS = ['', 'admin', 'headadmin', 'owner', 'creator'];
+const ITEM_RE = /^([a-z]{2,12}\.)?\d-[^|]{1,30}$/;
+const THEME_RE = /^[a-z]{2,12}$/;
 const isCount = n => Number.isInteger(n) && n >= 0 && n <= 1e12;
 function cleanState(s) {
   if (!s || typeof s !== 'object') return null;
@@ -75,9 +77,11 @@ function cleanState(s) {
   for (const k of ['luck', 'speed', 'bonus', 'auto']) out.lv[k] = Math.floor(num((s.lv || {})[k]));
   let n = 0;
   for (const [k, v] of Object.entries(s.found || {})) {
-    if (n++ > 200) break;
-    if (/^\d-[^|]{1,30}$/.test(k) && isCount(v) && v > 0) out.found[k] = v;
+    if (n++ > 800) break;
+    if (ITEM_RE.test(k) && isCount(v) && v > 0) out.found[k] = v;
   }
+  out.theme = THEME_RE.test(s.theme) ? s.theme : 'classic';
+  out.themes = (Array.isArray(s.themes) ? s.themes : []).filter(x => typeof x === 'string' && THEME_RE.test(x)).slice(0, 20);
   n = 0;
   for (const k of Object.keys(s.used || {})) { if (n++ > 500) break; if (/^[0-9a-f]{12}$/.test(k)) out.used[k] = 1; }
   return out;
@@ -86,7 +90,7 @@ function cleanSide(side) {
   const items = {}; let n = 0;
   for (const [k, v] of Object.entries((side && side.items) || {})) {
     if (n++ >= 10) break;
-    if (/^\d-[^|]{1,30}$/.test(k) && Number.isInteger(v) && v > 0 && v <= 1e6) items[k] = v;
+    if (ITEM_RE.test(k) && Number.isInteger(v) && v > 0 && v <= 1e6) items[k] = v;
   }
   const credits = isCount(side && side.credits) ? side.credits : 0;
   return { items, credits };

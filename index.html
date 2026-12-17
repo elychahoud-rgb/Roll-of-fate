@@ -22,14 +22,17 @@ h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
 .stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 </style>
 <style>
-#gate{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
-.gbox{width:100%;max-width:360px;text-align:center}
+#gate{position:fixed;inset:0;background:var(--bg);display:none;padding:20px;z-index:50;overflow-y:auto}
+.gbox{width:100%;max-width:360px;text-align:center;margin:auto}
 .gbox h1{font-size:30px;margin:0 0 6px}
 .gsub{color:var(--mut);margin-bottom:18px}
 .gbox input{display:block;width:100%;font:inherit;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
 .gbox .row{display:flex;gap:8px;margin-top:4px}
 .gbox button{flex:1;background:var(--acc);padding:14px;font-weight:700}
 .gbox button.alt{background:var(--panel);border:1px solid var(--line);font-weight:400}
+.gpick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.gpick button{flex:none;background:var(--panel);border:1px solid var(--line);padding:8px 12px;font-size:13px;font-weight:400;border-radius:999px}
+.gpick button.on{background:var(--acc);border-color:var(--acc)}
 .nav{display:flex;gap:8px;margin-bottom:12px}
 .nav button{flex:1;background:var(--panel);border:1px solid var(--line);padding:10px;font-size:14px}
 .nav button.on{background:var(--acc);border-color:var(--acc)}
@@ -64,6 +67,13 @@ button{font:inherit;color:var(--txt);border:0;border-radius:12px;padding:14px;cu
 #auto.on{background:#1f7a4d}
 #auto:disabled{opacity:.4}
 </style>
+<style>
+.tchip{background:var(--panel);border:1px solid var(--line);padding:8px 12px;font-size:13px;border-radius:999px}
+.tchip.on{background:var(--acc);border-color:var(--acc)}
+#themebar select{font:inherit;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px}
+#themebar .tadd{background:#2a2f55;padding:8px 12px;font-size:13px}
+</style>
+<div id="themebar"></div>
 <div class="stage" id="stage">
 <div class="emoji" id="emoji">❔</div>
 <div class="iname" id="iname">Ready to roll</div>
@@ -95,7 +105,7 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 .tier{margin:14px 0 6px;font-size:13px;font-weight:700}
 .reset{margin-top:24px;background:transparent;border:1px solid var(--line);color:var(--mut);padding:8px 12px;font-size:13px}
 </style>
-<h2>Collection <span id="colcount"></span></h2>
+<h2>Collection <span id="colname"></span> <span id="colcount"></span></h2>
 <div id="col"></div>
 
 <style>
@@ -137,15 +147,105 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 </div>
 
 <script>
-const TIERS=[
-{n:'Common',w:5000,c:'#9aa0b8',v:1,items:[['🪨','Pebble'],['🍂','Dry Leaf'],['🥄','Old Spoon'],['🧦','Lost Sock']]},
-{n:'Uncommon',w:2500,c:'#5ee08a',v:3,items:[['🍀','Clover'],['🐚','Seashell'],['🔑','Rusty Key'],['🪶','Feather']]},
-{n:'Rare',w:1000,c:'#4aa8ff',v:10,items:[['💎','Sapphire'],['🦊','Fox Spirit'],['🗡️','Hero Blade']]},
-{n:'Epic',w:200,c:'#b36bff',v:50,items:[['🐉','Baby Dragon'],['🔮','Oracle Orb'],['👑','Lost Crown']]},
-{n:'Legendary',w:40,c:'#ffb02e',v:300,items:[['🌋','Magma Heart'],['🦄','Unicorn'],['⚡','Storm Core']]},
-{n:'Mythic',w:5,c:'#ff4d6d',v:2500,items:[['🌌','Galaxy Shard'],['☄️','Comet Soul']]},
-{n:'Divine',w:1,c:'#ffffff',v:25000,items:[['✨','The Origin']]}
-];
+const TB=[
+{n:'Common',w:5000,c:'#9aa0b8',v:1},{n:'Uncommon',w:2500,c:'#5ee08a',v:3},{n:'Rare',w:1000,c:'#4aa8ff',v:10},
+{n:'Epic',w:200,c:'#b36bff',v:50},{n:'Legendary',w:40,c:'#ffb02e',v:300},{n:'Mythic',w:5,c:'#ff4d6d',v:2500},{n:'Divine',w:1,c:'#ffffff',v:25000}];
+// Each theme lists 7 tiers (Common to Divine) of [emoji, name]. Names must be 30 characters or less and must not contain "|".
+const THEMES={
+classic:{n:'Classic',e:'🎲',items:[
+[['🪨','Pebble'],['🍂','Dry Leaf'],['🥄','Old Spoon'],['🧦','Lost Sock']],
+[['🍀','Clover'],['🐚','Seashell'],['🔑','Rusty Key'],['🪶','Feather']],
+[['💎','Sapphire'],['🦊','Fox Spirit'],['🗡️','Hero Blade']],
+[['🐉','Baby Dragon'],['🔮','Oracle Orb'],['👑','Lost Crown']],
+[['🌋','Magma Heart'],['🦄','Unicorn'],['⚡','Storm Core']],
+[['🌌','Galaxy Shard'],['☄️','Comet Soul']],
+[['✨','The Origin']]]},
+football:{n:'Football',e:'⚽',items:[
+[['👟','Muddy Old Boot'],['🗑️','Deflated Ball'],['🧦','Holey Match Socks'],['🪑','Bench Warmer']],
+[['🧤','Reserve Keeper'],['🏃','Club Winger'],['🛡️','Lower League Captain']],
+[['⚽','Rising Striker'],['🧱','Rock Solid Defender'],['🎯','Set Piece Specialist']],
+[['🌟','Club Legend'],['🧠','Midfield Maestro'],['🥇','League Top Scorer']],
+[['🏆','Cup Final Hero'],['👑','Golden Boot Winner']],
+[['🔥','World Class Number 9'],['🪄','Free Kick Wizard']],
+[['🐐','The Magician'],['🚀','The Titan']]]},
+basketball:{n:'Basketball',e:'🏀',items:[
+[['🏀','Flat Street Ball'],['🥅','Bent Rim'],['👟','Worn Out Sneakers'],['🪑','Playground Benchwarmer']],
+[['🏃','Bench Role Player'],['🧤','Defensive Specialist'],['📋','Overseas Rookie']],
+[['🎯','Three Point Shooter'],['🦘','High Flyer'],['🧱','Rim Protector']],
+[['⭐','All Star Guard'],['👑','MVP Candidate'],['🔒','Lockdown Defender']],
+[['🏆','Finals MVP'],['💎','Scoring Champion']],
+[['🔥','Triple Double King'],['🎩','Logo Range Sniper']],
+[['🌙','The Midnight Legend'],['🌊','The Splash Prophet']]]},
+baseball:{n:'Baseball',e:'⚾',items:[
+[['🧢','Torn Cap'],['🧤','Cracked Glove'],['⚾','Scuffed Ball'],['🪵','Splintered Bat']],
+[['🏃','Minor League Runner'],['💪','Bullpen Arm'],['📋','Utility Man']],
+[['💥','Slugger'],['🎯','Ace Pitcher'],['🧤','Gold Glove Fielder']],
+[['⭐','All Star Catcher'],['🔥','Fastball Phenom'],['🏟️','Stadium Favorite']],
+[['🏆','Series Hero'],['👑','Home Run King']],
+[['☄️','Perfect Game Pitcher'],['🌠','Triple Crown Winner']],
+[['🐐','The Immortal Slugger'],['⚡','The Unhittable']]]},
+cars:{n:'Cars',e:'🏎️',items:[
+[['🛒','Rusty Shopping Cart'],['🚲','Wobbly Bicycle'],['🚗','Smoking Old Banger'],['🛞','Flat Tire Wreck']],
+[['🚙','Family Hatchback'],['🚐','Old Camper Van'],['🛻','Farm Pickup']],
+[['🚕','Tuned Sport Coupe'],['🏁','Rally Hero'],['🚘','Muscle Car']],
+[['🏎️','Entry Supercar'],['⚡','Electric Roadster'],['🚓','Vintage Classic']],
+[['🔥','Track Hypercar'],['🏆','Le Mans Racer']],
+[['🚀','Open-Wheel Prototype'],['🌌','Concept From The Future']],
+[['🏁','The Grand Prix Phantom'],['🐂','The Thunder Bull Hypercar']]]},
+bikes:{n:'Motorbikes',e:'🏍️',items:[
+[['🛵','Rusty Moped'],['🛴','Flat Tire Scooter'],['🚲','Squeaky Pedal Bike'],['🏍️','Stalled Dirt Bike']],
+[['🏍️','Commuter Bike'],['📦','Delivery Scooter'],['☕','Cafe Racer Wreck']],
+[['🛣️','Street Bike'],['🏜️','Dirt Jumper'],['🌅','Highway Cruiser']],
+[['💨','Sport Bike'],['⚡','Superbike'],['🧭','Adventure Tourer']],
+[['🏁','Track Racer'],['🔧','Custom Chopper']],
+[['🚀','Prototype Racer'],['🔋','Electric Rocket']],
+[['🌑','The Midnight Racer'],['🌩️','The Lightning Superbike']]]},
+space:{n:'Space',e:'🚀',items:[
+[['🔩','Rusty Bolt'],['📡','Broken Antenna'],['🛰️','Dented Satellite'],['🌫️','Space Dust']],
+[['🌑','Moon Rock'],['🌦️','Weather Satellite'],['🛸','Space Probe']],
+[['🤖','Mars Rover'],['🏗️','Station Module'],['☄️','Comet']],
+[['🚀','Heavy Rocket'],['🔭','Telescope Array'],['🔴','Red Planet Colony']],
+[['🪐','Gas Giant'],['🕳️','Black Hole']],
+[['💫','Neutron Star'],['🌌','Galaxy Core']],
+[['💥','The Big Bang'],['♾️','The Infinite Universe']]]},
+animals:{n:'Animals',e:'🐾',items:[
+[['🐦','Street Pigeon'],['🐀','Stray Rat'],['🐌','Garden Snail'],['🐸','Muddy Frog']],
+[['🐈','House Cat'],['🦊','Red Fox'],['🦉','Night Owl']],
+[['🐺','Grey Wolf'],['🦅','Eagle'],['🐬','Dolphin']],
+[['🐅','Tiger'],['🐻‍❄️','Polar Bear'],['🦈','Hunting Shark']],
+[['🦁','Golden Lion'],['🐆','Snow Leopard']],
+[['🔥','Phoenix'],['🐙','The Kraken']],
+[['🌙','The Moon Wolf'],['☀️','The Sun Eagle']]]},
+fantasy:{n:'Fantasy',e:'🐉',items:[
+[['🧪','Goblin Scrap'],['🪄','Broken Wand'],['🟢','Slime Puddle'],['📜','Soggy Scroll']],
+[['🧙','Apprentice Mage'],['🏹','Elf Archer'],['⛏️','Dwarf Miner']],
+[['🛡️','Knight'],['🧙‍♂️','Wizard'],['🦄','Unicorn']],
+[['🦅','Griffin'],['🥚','Dragon Egg'],['🗡️','Enchanted Sword']],
+[['🐉','Dragon'],['🔮','Archmage']],
+[['🔥','Elder Dragon'],['⛈️','Titan of Storms']],
+[['🌳','The World Tree'],['👑','The Dragon God']]]},
+gaming:{n:'Gaming',e:'🎮',items:[
+[['🎮','Cracked Controller'],['🔋','Dead Battery'],['💾','Dusty Cartridge'],['🧵','Tangled Cable']],
+[['🪙','Arcade Token'],['📟','Handheld Console'],['🎧','Headset']],
+[['⌨️','Gaming Keyboard'],['📺','Retro Console'],['🕹️','Joystick']],
+[['🖥️','Gaming PC'],['🥽','VR Headset'],['🏆','Tournament Trophy']],
+[['👕','Pro Player Jersey'],['🥇','Golden Controller']],
+[['⏱️','Speedrun World Record'],['🧪','Prototype Console']],
+[['👾','The Final Boss'],['💾','The Legendary Save File']]]},
+music:{n:'Music',e:'🎸',items:[
+[['🎸','Broken Guitar String'],['🎺','Out Of Tune Kazoo'],['📀','Cracked Record'],['🎧','Tangled Earbuds']],
+[['🎵','Harmonica'],['🥁','Tambourine'],['🎤','Street Busker']],
+[['🎸','Electric Guitar'],['🥁','Drum Kit'],['🎹','Synth']],
+[['🎙️','Studio Mic'],['💿','Vinyl Collection'],['🎪','Festival Stage']],
+[['💿','Platinum Record'],['🎹','Golden Piano']],
+[['🌍','World Tour'],['🏛️','Symphony Hall']],
+[['🎼','The Perfect Song'],['🎤','The Legendary Voice']]]}
+};
+const THEME_COST=1000;
+let TIERS=[],CUR='classic';
+function setTheme(id){if(!THEMES[id])id='classic';CUR=id;TIERS=TB.map((b,i)=>Object.assign({},b,{items:THEMES[id].items[i]}))}
+const KT=(th,ti,name)=>th==='classic'?ti+'-'+name:th+'.'+ti+'-'+name;
+const K=(ti,name)=>KT(CUR,ti,name);
 const UPS=[
 {id:'luck',name:'Luck',desc:'+15% rarity luck per level',base:15,mult:1.6,max:30},
 {id:'speed',name:'Roll Speed',desc:'Faster rolls',base:25,mult:1.8,max:8},
@@ -162,10 +262,12 @@ creator:{n:'Creator',cap:Infinity,h:'5efe3cfdf69a7121da173bcdbe44671cfcba00aab0d
 const GIFT_CAP=500000;
 const GKEY='71f8e24c60ef50536ca27099cb04caf7';
 const KEY='rof_save_v1';
-const fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',used:{}});
+const fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',used:{},theme:'classic',themes:['classic']});
 let S=fresh();
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv)S=Object.assign(S,x)}catch(e){}
 if(!S.used)S.used={};
+function normTheme(){if(!Array.isArray(S.themes))S.themes=[];S.themes=S.themes.filter(t=>THEMES[t]);if(!S.themes.length)S.themes=['classic'];if(!S.themes.includes(S.theme))S.theme=S.themes[0];setTheme(S.theme)}
+normTheme();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}scheduleSync()}
 const $=id=>document.getElementById(id);
 const rk=()=>RANKS[S.rank]||null;
@@ -189,7 +291,7 @@ const ti=pick(),t=TIERS[ti],it=t.items[Math.floor(Math.random()*t.items.length)]
 const tot=weights().reduce((a,b)=>a+b,0),odds=Math.round(tot/weights()[ti]);
 const gain=Math.ceil(t.v*(1+S.lv.bonus*.25));
 S.coins+=gain;S.rolls++;
-const k=ti+'-'+it[1];const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
+const k=K(ti,it[1]);const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
 $('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').offsetWidth;$('emoji').classList.add('pop');
 $('iname').textContent=it[1]+(isNew?' (NEW!)':'');
 $('irar').textContent=t.n.toUpperCase();$('irar').style.color=t.c;
@@ -222,31 +324,33 @@ async function loadMe(apply){
 if(!TOKEN)return;
 try{
 const m=await api('me');ME=m;
-if(apply||(!dirtyLocal&&m.ver!==VER)){S=Object.assign(fresh(),m.state);if(!S.used)S.used={};VER=m.ver;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();renderStaff()}
+if(apply||(!dirtyLocal&&m.ver!==VER)){S=Object.assign(fresh(),m.state);if(!S.used)S.used={};normTheme();VER=m.ver;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();renderStaff()}
 renderAll()}catch(e){}}
 function renderAll(){renderGate();renderAcct();renderFriends();renderTrade();
 const n=ME?ME.incoming.length+ME.trades.filter(t=>t.status==='pending'&&!t.mine).length:0;$('reqn').textContent=n?' ('+n+')':''}
 function showTab(t){$('tabgame').style.display=t==='g'?'':'none';$('tabsocial').style.display=t==='s'?'':'none';$('tg').classList.toggle('on',t==='g');$('ts').classList.toggle('on',t==='s')}
-const itemLabel=k=>{const [ti,...n]=k.split('-');const nm=n.join('-');const t=TIERS[+ti];const it=t&&t.items.find(i=>i[1]===nm);return (it?it[0]+' ':'')+nm};
+const itemLabel=k=>{const m=k.match(/^(?:([a-z]+)\.)?(\d)-(.+)$/);if(!m)return k;const th=THEMES[m[1]||'classic'];const it=th&&th.items[+m[2]]&&th.items[+m[2]].find(i=>i[1]===m[3]);return (it?it[0]+' ':'')+m[3]};
 const sideText=sd=>{const a=Object.entries(sd.items||{}).map(([k,v])=>v+'x '+itemLabel(k));if(sd.credits)a.push(sd.credits.toLocaleString()+' credits');return a.length?a.join(', '):'nothing'};
 function renderAcct(){
 const a=$('acct');$('social').style.display=TOKEN?'':'none';
 if(!TOKEN){a.innerHTML='';return}
 a.innerHTML='<div class="li" style="border:0;padding:0"><span>Signed in as <b>'+esc(ME?ME.user:'...')+'</b></span><button id="aout" class="x">Sign out</button></div>';
 $('aout').onclick=async()=>{try{await api('logout',{})}catch(e){}autoOn=false;clearTimeout(timer);setToken('');renderAll()}}
-let gateBuilt=false;
+let gateBuilt=false,picks=[];
 function renderGate(){
 const g=$('gate'),on=!TOKEN;g.style.display=on?'flex':'none';$('app').style.display=on?'none':'';
 if(!on)return;
 showTab('g');
 if(gateBuilt){$('ap').value='';return}
 gateBuilt=true;
-g.innerHTML='<div class="gbox"><h1>🎲 Roll of Fate</h1><div class="gsub">Sign in or create an account to play</div><input id="au" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="ap" type="password" placeholder="Password" autocomplete="current-password"><div class="row"><button id="alog">Sign in</button><button id="areg" class="alt">Create account</button></div><div class="msg err" id="amsg"></div></div>';
+g.innerHTML='<div class="gbox"><h1>🎲 Roll of Fate</h1><div class="gsub">Sign in or create an account to play</div><input id="au" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="ap" type="password" placeholder="Password" autocomplete="current-password"><div class="gsub" style="margin:14px 0 8px">New here? Pick your favorite things</div><div class="gpick" id="gpick">'+Object.entries(THEMES).filter(([id])=>id!=='classic').map(([id,t])=>'<button data-p="'+id+'">'+t.e+' '+t.n+'</button>').join('')+'</div><div class="row"><button id="alog">Sign in</button><button id="areg" class="alt">Create account</button></div><div class="msg err" id="amsg"></div></div>';
 const go=async reg=>{const m=$('amsg');m.textContent='';const u=$('au').value.trim(),p=$('ap').value;
 if(!u||!p){m.textContent='Enter a username and password.';return}
+if(reg){if(!picks.length){m.textContent='Pick at least one favorite first.';return}S.themes=[...picks];S.theme=picks[0];setTheme(S.theme)}
 try{const j=await api(reg?'register':'login',{user:u,pass:p,state:reg?S:undefined});setToken(j.token);VER=0;await loadMe(true)}
 catch(e){m.textContent=e.message}};
 $('alog').onclick=()=>go(false);$('areg').onclick=()=>go(true);
+g.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const id=b.dataset.p;picks=picks.includes(id)?picks.filter(x=>x!==id):[...picks,id];b.classList.toggle('on',picks.includes(id))});
 $('ap').onkeydown=e=>{if(e.key==='Enter')go(false)}}
 function renderFriends(){
 const a=$('friends');if(!TOKEN||!ME){a.innerHTML='';return}
@@ -265,7 +369,7 @@ function renderTrade(){
 const a=$('trade');if(!TOKEN||!ME){a.innerHTML='';return}
 if(!ME.friends.includes(draft.to))draft.to='';
 const mine=Object.entries(S.found).filter(([k,v])=>v>0);
-const all=[];TIERS.forEach((t,ti)=>t.items.forEach(it=>all.push([ti+'-'+it[1],it[0]+' '+it[1]])));
+const wopts=Object.entries(THEMES).map(([id,th])=>'<optgroup label="'+th.e+' '+th.n+'">'+th.items.map((arr,ti)=>arr.map(it=>'<option value="'+esc(KT(id,ti,it[1]))+'">'+esc(it[0]+' '+it[1])+'</option>').join('')).join('')+'</optgroup>').join('');
 const opt=(arr,f)=>arr.map(f).join('');
 const pend=ME.trades.filter(t=>t.status==='pending');
 const inc=pend.filter(t=>!t.mine),out=pend.filter(t=>t.mine);
@@ -275,7 +379,7 @@ a.innerHTML=
 (ME.friends.length?'<div class="row"><select id="tto"><option value="">Choose a friend</option>'+opt(ME.friends,n=>'<option'+(n===draft.to?' selected':'')+'>'+esc(n)+'</option>')+'</select></div>':'<div class="msg">Add a friend first.</div>')+
 '<div class="sub">You give</div><div class="row"><select id="gsel">'+(mine.length?opt(mine,([k,v])=>'<option value="'+esc(k)+'">'+esc(itemLabel(k))+' (you have '+v+')</option>'):'<option value="">No items yet</option>')+'</select><input class="sm" id="gqty" type="number" min="1" value="1"><button id="gadd">Add</button></div><div class="row">'+chips('give','g')+'</div>'+
 '<div class="row"><input class="sm" id="gcr" type="number" min="0" placeholder="Credits" value="'+(draft.giveCr||'')+'"><span class="msg" style="margin:0">credits (you have '+S.credits.toLocaleString()+')</span></div>'+
-'<div class="sub">You want</div><div class="row"><select id="wsel">'+opt(all,([k,l])=>'<option value="'+esc(k)+'">'+esc(l)+'</option>')+'</select><input class="sm" id="wqty" type="number" min="1" value="1"><button id="wadd">Add</button></div><div class="row">'+chips('want','w')+'</div>'+
+'<div class="sub">You want</div><div class="row"><select id="wsel">'+wopts+'</select><input class="sm" id="wqty" type="number" min="1" value="1"><button id="wadd">Add</button></div><div class="row">'+chips('want','w')+'</div>'+
 '<div class="row"><input class="sm" id="wcr" type="number" min="0" placeholder="Credits" value="'+(draft.wantCr||'')+'"><span class="msg" style="margin:0">credits</span></div>'+
 '<div class="row"><button id="tsend" style="margin:0">Send offer</button></div><div class="msg" id="tmsg"></div>'+
 (inc.length?'<div class="sub">Offers for you</div>'+inc.map(t=>'<div class="li"><span><b>'+esc(t.from)+'</b> gives '+esc(sideText(t.give))+' for '+esc(sideText(t.want))+'</span><span><button data-ta="'+t.id+'">Accept</button><button class="x" data-td="'+t.id+'">Decline</button></span></div>').join(''):'')+
@@ -339,7 +443,7 @@ a.innerHTML='<div><b style="color:'+r.c+'">'+(isCreator()?'✨ ':'')+r.n+'</b> -
 '<div class="sub">Give credits (max '+(isCreator()?'any amount':GIFT_CAP.toLocaleString())+' per gift code)</div><input id="camt" type="number" min="1" placeholder="Credits"><button id="cgen">Create code</button>'+
 (isCreator()?'<div class="sub">Give a rank</div><select id="rsel"><option value="admin">Admin</option><option value="headadmin">Head Admin</option><option value="owner">Owner</option></select><button id="rgen">Create code</button>':'')+
 '<div class="msg" id="smsg"></div><input id="gout" readonly placeholder="Gift code appears here" style="margin-top:6px;width:72%"><button id="gcopy">Copy</button>'+
-'<div class="sub">Get any item</div><div class="grid">'+TIERS.map((t,ti)=>t.items.map(it=>'<button data-g="'+ti+'-'+it[1]+'">'+it[0]+' '+it[1]+'</button>').join('')).join('')+'</div>'+
+'<div class="sub">Get any item</div><div class="grid">'+TIERS.map((t,ti)=>t.items.map(it=>'<button data-g="'+K(ti,it[1])+'">'+it[0]+' '+it[1]+'</button>').join('')).join('')+'</div>'+
 '<div style="margin-top:10px"><button id="slogout" style="background:#2a2f55;margin:0">Log out of staff</button></div>';
 const msg=t=>$('smsg').textContent=t;
 $('padd').onclick=()=>{const n=Math.floor(+$('pamt').value);if(!(n>0))return msg('Enter an amount.');
@@ -355,8 +459,20 @@ $('gcopy').onclick=async()=>{const v=$('gout').value;if(!v)return;try{await navi
 a.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{S.found[b.dataset.g]=(S.found[b.dataset.g]||0)+1;render();save()});
 $('slogout').onclick=()=>{S.rank='';save();renderStaff();render()};
 }
+let themeSig='';
+function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.borderColor=''}
+function renderThemes(){
+const sig=S.themes.join()+'|'+S.theme+'|'+(isCreator()?1:0);if(sig===themeSig)return;themeSig=sig;
+const el=$('themebar'),locked=Object.keys(THEMES).filter(t=>!S.themes.includes(t));
+el.innerHTML='<div class="row" style="margin:0 0 8px">'+S.themes.map(t=>'<button class="tchip'+(t===S.theme?' on':'')+'" data-th="'+t+'">'+THEMES[t].e+' '+THEMES[t].n+'</button>').join('')+'</div>'+
+(locked.length?'<div class="row" style="margin:0 0 10px"><select id="thadd">'+locked.map(t=>'<option value="'+t+'">'+THEMES[t].e+' '+THEMES[t].n+'</option>').join('')+'</select><button id="thbtn" class="tadd">Unlock ('+(isCreator()?'free':THEME_COST.toLocaleString()+' points')+')</button></div><div class="msg" id="thmsg"></div>':'');
+el.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{if(busy)return;S.theme=b.dataset.th;setTheme(S.theme);resetStage();render();renderStaff();save()});
+if($('thbtn'))$('thbtn').onclick=()=>{if(busy)return;const id=$('thadd').value;
+if(!isCreator()){if(S.coins<THEME_COST)return $('thmsg').textContent='You need '+THEME_COST.toLocaleString()+' points to unlock a new collection.';S.coins-=THEME_COST}
+S.themes.push(id);S.theme=id;setTheme(id);resetStage();render();renderStaff();save()}}
 function render(){
 const r=rk();
+renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('luckv').textContent='x'+luck().toFixed(2).replace(/\.?0+$/,'');
 $('badge').textContent=r?'['+r.n+']':'';$('badge').style.color=r?r.c:'';
@@ -365,7 +481,7 @@ $('ups').innerHTML=UPS.map(u=>{const lv=S.lv[u.id],maxed=lv>=u.max&&!isCreator()
 const dis=!isCreator()&&(maxed||(S.coins<c&&S.credits<c));
 return '<div class="up"><div><b>'+u.name+(u.max>1?' Lv '+lv:'')+'</b><small>'+u.desc+'</small></div><button data-u="'+u.id+'" '+(dis?'disabled':'')+'>'+(isCreator()?'FREE':maxed?'MAX':'🪙 '+fmt(c))+'</button></div>'}).join('');
 let tot=0,got=0;
-$('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const n=S.found[ti+'-'+it[1]]||0;if(n)got++;
+$('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const n=S.found[K(ti,it[1])]||0;if(n)got++;
 return '<div class="card'+(n?'':' locked')+'"><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n:'')+'</div></div>'}).join('')+'</div>').join('');
 $('colcount').textContent='('+got+'/'+tot+')';
 }
