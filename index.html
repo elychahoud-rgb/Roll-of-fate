@@ -45,6 +45,7 @@ h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
 <div class="stats">
 <div class="stat"><span>Points</span><b id="coins">0</b></div>
 <div class="stat"><span>Credits</span><b id="credits">0</b></div>
+<div class="stat"><span>Per sec</span><b id="ips">0</b></div>
 <div class="stat"><span>Rolls</span><b id="rolls">0</b></div>
 <div class="stat"><span>Luck</span><b id="luckv">x1.0</b></div>
 </div>
@@ -160,7 +161,7 @@ classic:{n:'Classic',e:'🎲',items:[
 [['🌋','Magma Heart'],['🦄','Unicorn'],['⚡','Storm Core']],
 [['🌌','Galaxy Shard'],['☄️','Comet Soul']],
 [['✨','The Origin']]]},
-football:{n:'Football',e:'⚽',items:[
+football:{n:'Football Cards',e:'⚽',items:[
 [['👟','Muddy Old Boot'],['🗑️','Deflated Ball'],['🧦','Holey Match Socks'],['🪑','Bench Warmer']],
 [['🧤','Reserve Keeper'],['🏃','Club Winger'],['🛡️','Lower League Captain']],
 [['⚽','Rising Striker'],['🧱','Rock Solid Defender'],['🎯','Set Piece Specialist']],
@@ -246,8 +247,14 @@ let TIERS=[],CUR='classic';
 function setTheme(id){if(!THEMES[id])id='classic';CUR=id;TIERS=TB.map((b,i)=>Object.assign({},b,{items:THEMES[id].items[i]}))}
 const KT=(th,ti,name)=>th==='classic'?ti+'-'+name:th+'.'+ti+'-'+name;
 const K=(ti,name)=>KT(CUR,ti,name);
+// Every item has odds 1 in N and earns N points per second while you play. Tier ranges (lowest, highest N):
+const NR=[[2,8],[20,100],[500,5000],[30000,300000],[2e6,2e7],[1e8,5e8],[7e8,1e9]];
+const sig=x=>{const e=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.round(x/e)*e};
+const ODDS={};
+Object.entries(THEMES).forEach(([id,th])=>th.items.forEach((arr,ti)=>arr.forEach((it,j)=>{const lo=NR[ti][0],hi=NR[ti][1],m=arr.length;ODDS[KT(id,ti,it[1])]=sig(lo*Math.pow(hi/lo,m>1?j/(m-1):1))})));
+const BOOST_FROM=500;
 const UPS=[
-{id:'luck',name:'Luck',desc:'+15% rarity luck per level',base:15,mult:1.6,max:30},
+{id:'luck',name:'Luck',desc:'+15% luck on rare cards per level',base:15,mult:1.3,max:100},
 {id:'speed',name:'Roll Speed',desc:'Faster rolls',base:25,mult:1.8,max:8},
 {id:'bonus',name:'Coin Bonus',desc:'+25% coins per level',base:40,mult:1.7,max:20},
 {id:'auto',name:'Auto-Roll',desc:'Unlocks auto-roll',base:150,mult:1,max:1}
@@ -275,10 +282,20 @@ const isCreator=()=>S.rank==='creator';
 const luck=()=>1+S.lv.luck*.15;
 const cost=u=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
 const delay=()=>Math.max(250,900-S.lv.speed*80);
-function weights(){const L=luck();return TIERS.map((t,i)=>t.w*(i===0?1:L))}
-function pick(){
-const w=weights(),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
-for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return 0}
+function dist(){const L=luck(),th=THEMES[CUR];const rows=[];
+th.items.forEach((arr,ti)=>arr.forEach((it,j)=>rows.push({ti,j,it,N:ODDS[K(ti,it[1])]})));
+const boosted=rows.filter(r=>r.N>=BOOST_FROM),low=rows.filter(r=>r.N<BOOST_FROM);
+let bs=boosted.reduce((a,r)=>a+L/r.N,0);const f=bs>.9?.9/bs:1;
+boosted.forEach(r=>r.p=L/r.N*f);bs=Math.min(bs,.9);
+const lw=low.reduce((a,r)=>a+1/r.N,0);low.forEach(r=>r.p=(1-bs)*(1/r.N)/lw);
+return rows}
+function pick(){const rows=dist();let u=Math.random();
+const rare=rows.filter(r=>r.N>=BOOST_FROM).sort((a,b)=>b.N-a.N);
+for(const r of rare){if(u<r.p)return r;u-=r.p}
+const low=rows.filter(r=>r.N<BOOST_FROM);let x=Math.random()*low.reduce((a,r)=>a+r.p,0);
+for(const r of low){x-=r.p;if(x<0)return r}return low[0]}
+const bonusM=()=>1+S.lv.bonus*.25;
+function income(){let t=0;for(const k in S.found){const n=ODDS[k];if(n)t+=n*S.found[k]}return t*bonusM()}
 function fmt(n){return n>=1e12?(n/1e12).toFixed(2)+'T':n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
 let busy=false,autoOn=false,timer=null;
 function roll(){
@@ -287,15 +304,14 @@ const st=$('stage');$('emoji').classList.add('spin');
 const spinI=setInterval(()=>{const t=TIERS[Math.floor(Math.random()*TIERS.length)];$('emoji').textContent=t.items[0][0]},70);
 setTimeout(()=>{
 clearInterval(spinI);$('emoji').classList.remove('spin');
-const ti=pick(),t=TIERS[ti],it=t.items[Math.floor(Math.random()*t.items.length)];
-const tot=weights().reduce((a,b)=>a+b,0),odds=Math.round(tot/weights()[ti]);
-const gain=Math.ceil(t.v*(1+S.lv.bonus*.25));
+const pk=pick(),ti=pk.ti,t=TIERS[ti],it=pk.it,odds=Math.round(1/pk.p);
+const gain=Math.ceil(t.v*bonusM());
 S.coins+=gain;S.rolls++;
 const k=K(ti,it[1]);const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
 $('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').offsetWidth;$('emoji').classList.add('pop');
 $('iname').textContent=it[1]+(isNew?' (NEW!)':'');
 $('irar').textContent=t.n.toUpperCase();$('irar').style.color=t.c;
-$('iodds').textContent='1 in '+odds.toLocaleString()+'  ·  +'+fmt(gain)+' points';
+$('iodds').textContent='1 in '+odds.toLocaleString()+'  ·  +'+fmt(pk.N*bonusM())+'/sec  ·  +'+fmt(gain)+' points';
 st.style.borderColor=t.c;st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
 busy=false;$('roll').disabled=false;
 render();save();
@@ -474,7 +490,7 @@ function render(){
 const r=rk();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
-$('luckv').textContent='x'+luck().toFixed(2).replace(/\.?0+$/,'');
+$('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toFixed(2).replace(/\.?0+$/,'');
 $('badge').textContent=r?'['+r.n+']':'';$('badge').style.color=r?r.c:'';
 const a=$('auto');a.disabled=!S.lv.auto;a.textContent=S.lv.auto?(autoOn?'Auto: ON':'Auto: OFF'):'Auto 🔒';a.classList.toggle('on',autoOn);
 $('ups').innerHTML=UPS.map(u=>{const lv=S.lv[u.id],maxed=lv>=u.max&&!isCreator(),c=cost(u);
@@ -482,9 +498,15 @@ const dis=!isCreator()&&(maxed||(S.coins<c&&S.credits<c));
 return '<div class="up"><div><b>'+u.name+(u.max>1?' Lv '+lv:'')+'</b><small>'+u.desc+'</small></div><button data-u="'+u.id+'" '+(dis?'disabled':'')+'>'+(isCreator()?'FREE':maxed?'MAX':'🪙 '+fmt(c))+'</button></div>'}).join('');
 let tot=0,got=0;
 $('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const n=S.found[K(ti,it[1])]||0;if(n)got++;
-return '<div class="card'+(n?'':' locked')+'"><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n:'')+'</div></div>'}).join('')+'</div>').join('');
+return '<div class="card'+(n?'':' locked')+'"><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n+' · ':'')+'1/'+fmt(ODDS[K(ti,it[1])])+'</div><div class="c">+'+fmt(ODDS[K(ti,it[1])])+'/s</div></div>'}).join('')+'</div>').join('');
 $('colcount').textContent='('+got+'/'+tot+')';
 }
+let lastTick=Date.now(),tickN=0;
+setInterval(()=>{const now=Date.now(),dt=Math.min(5,(now-lastTick)/1000);lastTick=now;
+if(!TOKEN||document.hidden)return;const inc=income();if(!inc)return;
+S.coins+=inc*dt;$('coins').textContent=fmt(S.coins);$('ips').textContent='+'+fmt(inc);
+try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+if(++tickN%10===0)scheduleSync()},1000);
 $('roll').onclick=roll;
 $('tg').onclick=()=>showTab('g');$('ts').onclick=()=>showTab('s');
 $('rbtn').onclick=redeem;
