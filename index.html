@@ -16,9 +16,11 @@ body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
 h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
-.stats{display:flex;gap:8px;margin-bottom:12px}
-.stat{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
-.stat b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.stat{flex:1 1 28%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+.stat b{display:block;font-size:17px;overflow-wrap:anywhere}
+.stat.wide{flex-basis:45%}
+.stat.wide b{font-size:20px}
 .stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 </style>
 <style>
@@ -43,9 +45,9 @@ h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
 <div class="nav"><button id="tg" class="on">🎲 Game</button><button id="ts">👥 Friends &amp; Trading<span id="reqn"></span></button></div>
 <div id="tabgame">
 <div class="stats">
-<div class="stat"><span>Points</span><b id="coins">0</b></div>
+<div class="stat wide"><span>Points</span><b id="coins">0</b></div>
 <div class="stat"><span>Credits</span><b id="credits">0</b></div>
-<div class="stat"><span>Per sec</span><b id="ips">0</b></div>
+<div class="stat wide"><span>Per sec</span><b id="ips">0</b></div>
 <div class="stat"><span>Rolls</span><b id="rolls">0</b></div>
 <div class="stat"><span>Luck</span><b id="luckv">x1.0</b></div>
 </div>
@@ -565,7 +567,7 @@ if(k){S.rank=k;save();renderStaff();render()}else $('smsg').textContent='Wrong c
 const capTxt=r.cap===Infinity?'unlimited':fmt(r.cap);
 a.innerHTML='<div><b style="color:'+r.c+'">'+(isCreator()?'✨ ':'')+r.n+'</b> - points limit: '+capTxt+(isCreator()?' · upgrades free':'')+'</div>'+
 '<div class="sub">Add points</div><input id="pamt" type="number" min="1" placeholder="Amount"><button id="padd">Add</button>'+
-'<div class="sub">Give credits (max '+(isCreator()?'any amount':GIFT_CAP.toLocaleString())+' per gift code)</div><input id="camt" type="number" min="1" placeholder="Credits"><button id="cgen">Create code</button>'+
+'<div class="sub">Give credits (max '+(isCreator()?'any amount':GIFT_CAP.toLocaleString())+' per gift code)</div><input id="camt" type="number" min="1" placeholder="Credits"><button id="cgen">Create code</button>'+(isCreator()?'<button id="cself">Add to me</button>':'')+
 (isCreator()?'<div class="sub">Give a rank</div><select id="rsel"><option value="admin">Admin</option><option value="headadmin">Head Admin</option><option value="owner">Owner</option></select><button id="rgen">Create code</button>':'')+
 '<div class="msg" id="smsg"></div><input id="gout" readonly placeholder="Gift code appears here" style="margin-top:6px;width:72%"><button id="gcopy">Copy</button>'+
 '<div class="sub">Get any item</div><div class="grid">'+TIERS.map((t,ti)=>t.items.map(it=>'<button data-g="'+K(ti,it[1])+'">'+it[0]+' '+it[1]+'</button>').join('')).join('')+'</div>'+
@@ -579,6 +581,7 @@ render();save()};
 $('cgen').onclick=async()=>{const n=Math.floor(+$('camt').value);if(!(n>0))return msg('Enter an amount.');
 if(!isCreator()&&n>GIFT_CAP)return msg('Your limit is '+GIFT_CAP.toLocaleString()+' credits per gift code.');
 $('gout').value=await makeGift('c',n);msg('Share this code. It gives '+n.toLocaleString()+' credits to whoever redeems it.')};
+if(isCreator())$('cself').onclick=()=>{const n=Math.floor(+$('camt').value);if(!(n>0))return msg('Enter an amount.');S.credits+=n;msg('Added '+n.toLocaleString()+' credits to you.');render();save()};
 if(isCreator())$('rgen').onclick=async()=>{const k=$('rsel').value;$('gout').value=await makeGift('r',k);msg('Share this code. It gives the '+RANKS[k].n+' rank.')};
 $('gcopy').onclick=async()=>{const v=$('gout').value;if(!v)return;try{await navigator.clipboard.writeText(v);msg('Copied.')}catch(e){$('gout').select();msg('Select and copy the code manually.')}};
 a.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{S.found[b.dataset.g]=(S.found[b.dataset.g]||0)+1;render();save()});
