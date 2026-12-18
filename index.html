@@ -39,9 +39,30 @@ h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
 .nav button{flex:1;background:var(--panel);border:1px solid var(--line);padding:10px;font-size:14px}
 .nav button.on{background:var(--acc);border-color:var(--acc)}
 </style>
+<style>
+.avr{--s:44px;position:relative;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-block;vertical-align:middle;background:var(--r1)}
+.avr .avg{position:absolute;inset:0;border-radius:50%;background:var(--r2,transparent)}
+.avr.spin .avg{animation:avspin 3s linear infinite}
+.avr .avi{position:absolute;inset:7%;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--bg1,#2b3158),var(--bg2,#0e1124));display:grid;place-items:center;font-size:calc(var(--s)*.5);line-height:1;overflow:hidden}
+.avr .avo{position:absolute;inset:-6%;border-radius:50%;animation:avspin 4s linear infinite;pointer-events:none}
+.avr .avo::before{content:'';position:absolute;top:0;left:50%;width:calc(var(--s)*.12);height:calc(var(--s)*.12);margin-left:calc(var(--s)*-.06);border-radius:50%;background:#fff;box-shadow:0 0 8px 2px var(--gl)}
+.avr .avo.b{animation-duration:6s;animation-direction:reverse}
+.avr .avo.b::before{background:var(--gl)}
+.avr.pulse{animation:avpulse 2s ease-in-out infinite}
+@keyframes avspin{to{transform:rotate(360deg)}}
+@keyframes avpulse{50%{box-shadow:0 0 calc(var(--s)*.6) var(--gl)}}
+.avgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.avc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;font-size:12px}
+.avc .avr{--s:76px;margin:2px auto 8px;display:block}
+.avc b{display:block;font-size:14px}
+.avc small{display:block;color:var(--mut);margin:2px 0 8px}
+.avc button{width:100%;padding:8px;font-size:13px;background:var(--acc);color:#fff;border:0;border-radius:10px;font-weight:700}
+.avc button:disabled{background:#2a2f55;color:#8d93b8}
+.avc.on{border-color:#ffb02e;box-shadow:0 0 14px #ffb02e55}
+</style>
 <div id="gate"></div>
 <div class="wrap" id="app">
-<h1>🎲 Roll of Fate <span id="badge" style="font-size:13px"></span></h1>
+<h1><span id="avhead" style="margin-right:6px"></span>Roll of Fate <span id="badge" style="font-size:13px"></span></h1>
 <div class="nav"><button id="tg" class="on">🎲 Game</button><button id="ts">👥 Friends &amp; Trading<span id="reqn"></span></button></div>
 <div id="tabgame">
 <div class="stats">
@@ -125,6 +146,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 .up button{background:#2a2f55;padding:10px 14px;white-space:nowrap}
 .up button:disabled{opacity:.4}
 </style>
+<h2>Avatars <small style="font-size:11px;color:var(--mut);font-weight:400">bought with credits · fancier = richer</small></h2>
+<div class="avgrid" id="avshop"></div>
 <h2>Upgrades</h2>
 <div id="ups"></div>
 
@@ -335,11 +358,41 @@ creator:{n:'Creator',cap:Infinity,h:'5efe3cfdf69a7121da173bcdbe44671cfcba00aab0d
 const GIFT_CAP=500000;
 const GKEY='71f8e24c60ef50536ca27099cb04caf7';
 const KEY='rof_save_v1';
-const fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',used:{},theme:'classic',themes:['classic']});
+const fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',used:{},theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie']});
 let S=fresh();
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv)S=Object.assign(S,x)}catch(e){}
 if(!S.used)S.used={};
-function normTheme(){if(!Array.isArray(S.themes))S.themes=[];S.themes=S.themes.filter(t=>THEMES[t]);if(!S.themes.length)S.themes=['classic'];if(!S.themes.includes(S.theme))S.theme=S.themes[0];setTheme(S.theme)}
+// ---- avatars: bought with credits. The more expensive, the fancier the frame.
+const AVATARS=[
+{id:'rookie',n:'Newcomer',e:'👤',p:0,r1:'#4b5170',gl:'#8890b8'},
+{id:'bronze',n:'Bronze Shield',e:'🛡️',p:100,r1:'linear-gradient(150deg,#f0b27a,#7a4a21)',gl:'#cd7f32',bg1:'#3a2a1c'},
+{id:'silver',n:'Silver Blade',e:'⚔️',p:500,r1:'linear-gradient(150deg,#ffffff,#8f99a8)',gl:'#cfd6e3',bg1:'#30384a'},
+{id:'gold',n:'Golden Crown',e:'👑',p:2500,r1:'linear-gradient(150deg,#fff0a0,#d49a12)',gl:'#ffd23f',bg1:'#4a3510',pulse:1},
+{id:'emerald',n:'Emerald Wolf',e:'🐺',p:10000,r1:'linear-gradient(150deg,#8dffc8,#0f8a5f)',gl:'#2bff9a',bg1:'#0f3a2c',pulse:1},
+{id:'sapphire',n:'Sapphire Eagle',e:'🦅',p:50000,r1:'linear-gradient(150deg,#9fd0ff,#1b46c9)',gl:'#4aa8ff',bg1:'#122453',pulse:1,spin:'conic-gradient(from 0deg,#4aa8ff,#fff,#1b46c9,#4aa8ff)'},
+{id:'ruby',n:'Ruby Dragon',e:'🐉',p:250000,r1:'linear-gradient(150deg,#ff9aa8,#a30f2d)',gl:'#ff3b5c',bg1:'#4a0f1c',pulse:1,spin:'conic-gradient(from 0deg,#ff3b5c,#ffb02e,#a30f2d,#ff3b5c)',orb:1},
+{id:'royal',n:'Royal Lion',e:'🦁',p:1000000,r1:'#2a1a50',gl:'#ffd23f',bg1:'#2c1a5c',pulse:1,spin:'conic-gradient(from 0deg,#ffd23f,#8a4dff,#ffd23f,#fff,#8a4dff,#ffd23f)',orb:1},
+{id:'diamond',n:'Diamond Elite',e:'💎',p:10000000,r1:'#101a30',gl:'#7fe8ff',bg1:'#0e2a4a',pulse:1,spin:'conic-gradient(from 0deg,#ff7bd5,#7fe8ff,#b8ff9a,#fff2b0,#ff7bd5)',orb:2},
+{id:'legend',n:'Cosmic Legend',e:'🌌',p:100000000,r1:'#05060d',gl:'#00ffd5',bg1:'#1a0f3c',pulse:1,spin:'conic-gradient(from 0deg,#00ffd5,#ff00c8,#4aa8ff,#fff,#00ffd5)',orb:2}
+];
+const AV={};AVATARS.forEach(a=>AV[a.id]=a);
+const AVTITLE={rookie:'Newcomer',bronze:'Saver',silver:'Collector',gold:'Rich',emerald:'Wealthy',sapphire:'Tycoon',ruby:'Mogul',royal:'Billionaire',diamond:'Elite',legend:'Untouchable'};
+function avHTML(id,size){const a=AV[id]||AV.rookie;
+return '<span class="avr'+(a.spin?' spin':'')+(a.pulse?' pulse':'')+'" title="'+a.n+'" style="--s:'+(size||44)+'px;--r1:'+a.r1+';--gl:'+a.gl+(a.bg1?';--bg1:'+a.bg1:'')+(a.spin?';--r2:'+a.spin:'')+'">'+(a.spin?'<span class="avg"></span>':'')+'<span class="avi">'+a.e+'</span>'+(a.orb?'<span class="avo"></span>':'')+(a.orb>1?'<span class="avo b"></span>':'')+'</span>'}
+let avSig='';
+function renderAvatars(force){
+const owned=S.avatars,sig=owned.join()+'|'+S.avatar+'|'+(isCreator()?1:0)+'|'+Math.min(S.credits,1e9);if(!force&&sig===avSig)return;avSig=sig;
+$('avshop').innerHTML=AVATARS.map(a=>{const own=owned.includes(a.id),on=S.avatar===a.id,can=isCreator()||S.credits>=a.p;
+return '<div class="avc'+(on?' on':'')+'">'+avHTML(a.id,76)+'<b>'+a.n+'</b><small>'+AVTITLE[a.id]+(a.p?' · '+fmt(a.p)+' credits':' · free')+'</small>'+
+(on?'<button disabled>Equipped</button>':own?'<button data-eq="'+a.id+'">Equip</button>':'<button data-buy="'+a.id+'" '+(can?'':'disabled')+'>'+(isCreator()?'FREE':'Buy · '+fmt(a.p))+'</button>')+'</div>'}).join('');
+$('avshop').querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{S.avatar=b.dataset.eq;render();renderAvatars(true);renderAcct();save()});
+$('avshop').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const a=AV[b.dataset.buy];
+if(!isCreator()){if(S.credits<a.p)return;S.credits-=a.p}
+if(!S.avatars.includes(a.id))S.avatars.push(a.id);S.avatar=a.id;SFX.buy();render();renderAvatars(true);renderAcct();save()});
+$('avhead').innerHTML=avHTML(S.avatar,34)}
+
+function normAv(){if(!Array.isArray(S.avatars))S.avatars=[];S.avatars=S.avatars.filter(a=>AV[a]);if(!S.avatars.includes('rookie'))S.avatars.unshift('rookie');if(!AV[S.avatar]||!S.avatars.includes(S.avatar))S.avatar='rookie'}
+function normTheme(){normAv();if(!Array.isArray(S.themes))S.themes=[];S.themes=S.themes.filter(t=>THEMES[t]);if(!S.themes.length)S.themes=['classic'];if(!S.themes.includes(S.theme))S.theme=S.themes[0];setTheme(S.theme)}
 normTheme();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}scheduleSync()}
 const $=id=>document.getElementById(id);
@@ -461,7 +514,7 @@ const sideText=sd=>{const a=Object.entries(sd.items||{}).map(([k,v])=>v+'x '+ite
 function renderAcct(){
 const a=$('acct');$('social').style.display=TOKEN?'':'none';
 if(!TOKEN){a.innerHTML='';return}
-a.innerHTML='<div class="li" style="border:0;padding:0"><span>Signed in as <b>'+esc(ME?ME.user:'...')+'</b></span><button id="aout" class="x">Sign out</button></div>';
+a.innerHTML='<div class="li" style="border:0;padding:0"><span style="display:flex;align-items:center;gap:10px">'+avHTML(S.avatar,40)+'<span>Signed in as <b>'+esc(ME?ME.user:'...')+'</b><br><small style="color:var(--mut)">'+AV[S.avatar].n+' · '+AVTITLE[S.avatar]+'</small></span></span><button id="aout" class="x">Sign out</button></div>';
 $('aout').onclick=async()=>{try{await api('logout',{})}catch(e){}autoOn=false;clearTimeout(timer);setToken('');renderAll()}}
 let gateBuilt=false,picks=[];
 function renderGate(){
@@ -483,8 +536,8 @@ function renderFriends(){
 const a=$('friends');if(!TOKEN||!ME){a.innerHTML='';return}
 const keep=$('fadd')?$('fadd').value:'';
 a.innerHTML='<div class="row" style="margin-top:0"><input id="fadd" placeholder="Add friend by username" autocapitalize="none"><button id="fbtn">Add</button></div><div class="msg" id="fmsg"></div>'+
-(ME.incoming.length?'<div class="sub">Friend requests</div>'+ME.incoming.map(n=>'<div class="li"><span>'+esc(n)+'</span><span><button data-fr="'+esc(n)+'" data-ok="1">Accept</button><button class="x" data-fr="'+esc(n)+'">Decline</button></span></div>').join(''):'')+
-'<div class="sub">Your friends ('+ME.friends.length+')</div>'+(ME.friends.length?ME.friends.map(n=>'<div class="li"><span>'+esc(n)+'</span><span><button data-tr="'+esc(n)+'">Trade</button><button class="x" data-rm="'+esc(n)+'">Remove</button></span></div>').join(''):'<div class="msg">No friends yet.</div>')+
+(ME.incoming.length?'<div class="sub">Friend requests</div>'+ME.incoming.map(n=>'<div class="li"><span style="display:flex;align-items:center;gap:8px">'+avHTML((ME.av||{})[n],34)+esc(n)+'</span><span><button data-fr="'+esc(n)+'" data-ok="1">Accept</button><button class="x" data-fr="'+esc(n)+'">Decline</button></span></div>').join(''):'')+
+'<div class="sub">Your friends ('+ME.friends.length+')</div>'+(ME.friends.length?ME.friends.map(n=>'<div class="li"><span style="display:flex;align-items:center;gap:8px">'+avHTML((ME.av||{})[n],34)+esc(n)+'</span><span><button data-tr="'+esc(n)+'">Trade</button><button class="x" data-rm="'+esc(n)+'">Remove</button></span></div>').join(''):'<div class="msg">No friends yet.</div>')+
 (ME.outgoing.length?'<div class="msg">Waiting for: '+ME.outgoing.map(esc).join(', ')+'</div>':'');
 $('fadd').value=keep;
 $('fbtn').onclick=async()=>{const v=$('fadd').value.trim();if(!v)return;try{await api('friend/request',{user:v});$('fadd').value='';await loadMe(false);$('fmsg').textContent='Request sent.'}catch(e){$('fmsg').textContent=e.message}};
@@ -600,6 +653,7 @@ if(!isCreator()){if(S.coins<THEME_COST)return $('thmsg').textContent='You need '
 S.themes.push(id);S.theme=id;setTheme(id);resetStage();render();renderStaff();save()}}
 function render(){
 const r=rk();
+renderAvatars();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();

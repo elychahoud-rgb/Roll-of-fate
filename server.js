@@ -81,6 +81,8 @@ function cleanState(s) {
     if (ITEM_RE.test(k) && isCount(v) && v > 0) out.found[k] = v;
   }
   out.theme = THEME_RE.test(s.theme) ? s.theme : 'classic';
+  out.avatar = THEME_RE.test(s.avatar) ? s.avatar : 'rookie';
+  out.avatars = (Array.isArray(s.avatars) ? s.avatars : []).filter(x => typeof x === 'string' && THEME_RE.test(x)).slice(0, 30);
   out.themes = (Array.isArray(s.themes) ? s.themes : []).filter(x => typeof x === 'string' && THEME_RE.test(x)).slice(0, 20);
   n = 0;
   for (const k of Object.keys(s.used || {})) { if (n++ > 500) break; if (/^[0-9a-f]{12}$/.test(k)) out.used[k] = 1; }
@@ -116,7 +118,9 @@ function meView(k, u) {
     .sort((a, b) => b.id - a.id).slice(0, 30)
     .map(t => ({ id: t.id, from: db.users[t.from].name, to: db.users[t.to].name, give: t.give, want: t.want, status: t.status, mine: t.from === k }));
   const nm = x => db.users[x] ? db.users[x].name : x;
-  return { user: u.name, ver: u.ver, state: u.state, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
+  const av = {};
+  [].concat(u.friends, u.incoming, u.outgoing).forEach(x => { const o = db.users[x]; if (o && o.state && o.state.avatar) av[o.name] = o.state.avatar; });
+  return { user: u.name, ver: u.ver, state: u.state, av, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
 }
 
 // ---- API
