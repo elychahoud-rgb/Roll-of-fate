@@ -131,7 +131,20 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 .card .r{position:absolute;top:4px;left:6px;text-align:left;font-weight:800;font-size:15px;line-height:1}
 .card .r small{display:block;font-size:9px;font-weight:600;opacity:.8}
 .card .e{font-size:28px;margin-top:10px}
-.card.locked{opacity:.35}
+.card.locked{opacity:.35;box-shadow:none!important}
+.card{overflow:hidden}
+.card.t0{background:linear-gradient(160deg,#3a2c22,#16110d)}
+.card.t1{background:linear-gradient(160deg,#27402f,#0f1a13)}
+.card.t2{background:linear-gradient(160deg,#1f3f66,#0d1a2c);box-shadow:0 0 8px #4aa8ff44}
+.card.t3{background:linear-gradient(160deg,#4a2a78,#1a0f2c);box-shadow:0 0 12px #b36bff77}
+.card.t4{background:linear-gradient(160deg,#7a5410,#2a1d05);box-shadow:0 0 16px #ffb02e99}
+.card.t5{background:linear-gradient(160deg,#7a1230,#2a0510);box-shadow:0 0 20px #ff4d6dbb}
+.card.t6{background:linear-gradient(120deg,#fff2b0,#ff9ad5,#8ee8ff,#b8ff9a,#fff2b0,#ff9ad5);background-size:300% 100%;animation:cholo 4s linear infinite;box-shadow:0 0 24px #ffffffcc;color:#1a1030}
+.card.t6 .c{color:#3b2c55}
+.card.t6 .r{color:#1a1030!important}
+@keyframes cholo{to{background-position:300% 0}}
+.card.t4:not(.locked)::after,.card.t5:not(.locked)::after,.card.t6:not(.locked)::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);transform:skewX(-20deg);animation:csheen 2.8s ease-in-out infinite}
+@keyframes csheen{0%{left:-60%}60%,100%{left:130%}}
 .card .n{margin-top:2px}
 .card .c{color:var(--mut);font-size:11px}
 .tier{margin:14px 0 6px;font-size:13px;font-weight:700}
@@ -344,7 +357,7 @@ $('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').
 $('iname').textContent=it[1]+(isNew?' (NEW!)':'');
 $('irar').textContent=t.n.toUpperCase()+'  ·  '+(it[2]?it[2]+'  ·  ':'')+'OVR '+rating(pk.N);$('irar').style.color=t.c;
 $('iodds').textContent='1 in '+odds.toLocaleString()+'  ·  +'+fmt(pk.N*bonusM())+'/sec  ·  +'+fmt(gain)+' points';
-st.style.borderColor=t.c;st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
+st.style.borderColor=t.c;st.style.background=ti>=2?'linear-gradient(160deg,'+t.c+'33,var(--panel) 70%)':'';st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
 busy=false;$('roll').disabled=false;
 render();save();
 if(ti>=3){const wasAuto=autoOn;if(autoOn){autoOn=false;clearTimeout(timer);render()}celebrate(ti,pk,t,wasAuto)}
@@ -509,7 +522,7 @@ a.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{S.found[b.dataset
 $('slogout').onclick=()=>{S.rank='';save();renderStaff();render()};
 }
 let themeSig='';
-function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.borderColor=''}
+function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.background='';$('stage').style.borderColor=''}
 function renderThemes(){
 const sig=S.themes.join()+'|'+S.theme+'|'+(isCreator()?1:0);if(sig===themeSig)return;themeSig=sig;
 const el=$('themebar'),locked=Object.keys(THEMES).filter(t=>!S.themes.includes(t));
@@ -531,7 +544,7 @@ const dis=!isCreator()&&(maxed||(S.coins<c&&S.credits<c));
 return '<div class="up"><div><b>'+u.name+(u.max>1?' Lv '+lv:'')+'</b><small>'+u.desc+'</small></div><button data-u="'+u.id+'" '+(dis?'disabled':'')+'>'+(isCreator()?'FREE':maxed?'MAX':'🪙 '+fmt(c))+'</button></div>'}).join('');
 let tot=0,got=0;
 $('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const n=S.found[K(ti,it[1])]||0;if(n)got++;
-return '<div class="card'+(n?'':' locked')+'" style="border-color:'+t.c+'"><div class="r" style="color:'+t.c+'">'+rating(ODDS[K(ti,it[1])])+'<small>'+(it[2]||THEMES[CUR].e)+'</small></div><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n+' · ':'')+'1/'+fmt(ODDS[K(ti,it[1])])+'</div><div class="c">+'+fmt(ODDS[K(ti,it[1])])+'/s</div></div>'}).join('')+'</div>').join('');
+return '<div class="card t'+ti+(n?'':' locked')+'" style="border-color:'+t.c+'"><div class="r" style="color:'+t.c+'">'+rating(ODDS[K(ti,it[1])])+'<small>'+(it[2]||THEMES[CUR].e)+'</small></div><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n+' · ':'')+'1/'+fmt(ODDS[K(ti,it[1])])+'</div><div class="c">+'+fmt(ODDS[K(ti,it[1])])+'/s</div></div>'}).join('')+'</div>').join('');
 $('colcount').textContent='('+got+'/'+tot+')';
 }
 let fxT=null;
@@ -559,7 +572,7 @@ $('auto').onclick=()=>{autoOn=!autoOn;if(autoOn)roll();else clearTimeout(timer);
 $('ups').onclick=e=>{const b=e.target.closest('button[data-u]');if(b)buy(b.dataset.u)};
 $('reset').onclick=()=>{if(!$('reset').dataset.s){$('reset').dataset.s=1;$('reset').textContent='Tap again to confirm';setTimeout(()=>{delete $('reset').dataset.s;$('reset').textContent='Reset save'},3000);return}
 autoOn=false;clearTimeout(timer);S=fresh();try{localStorage.removeItem(KEY)}catch(e){}save();
-$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.borderColor='';
+$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.background='';$('stage').style.borderColor='';
 delete $('reset').dataset.s;$('reset').textContent='Reset save';renderStaff();render()};
 renderStaff();render();renderAll();
 if(TOKEN){setToken(TOKEN);loadMe(true)}
