@@ -133,6 +133,13 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 .card .r small{display:block;font-size:9px;font-weight:600;opacity:.8}
 .card .e{font-size:28px;margin-top:10px}
 .card.locked{opacity:.35;box-shadow:none!important}
+.card.t7{background:#04050c;color:#aefff2;box-shadow:0 0 18px #00ffd5,0 0 34px #ff00c8aa;animation:cglitch 2.6s steps(1) infinite}
+@keyframes cglitch{0%,92%,100%{transform:none;filter:none}93%{transform:translate(-2px,1px);filter:hue-rotate(90deg)}95%{transform:translate(2px,-1px);filter:hue-rotate(-90deg)}97%{transform:none}}
+.card.t7 .c{color:#7fe9d8}
+#fx.l4{background:#000f}
+#fx.l4 .fxcard{border-color:#00ffd5;box-shadow:0 0 90px #00ffd5,0 0 140px #ff00c8;animation:fxpop 1s cubic-bezier(.2,1.5,.4,1),cglitch 1.4s steps(1) infinite 1s}
+#fx.l4 .fxt{font-size:18px;color:#00ffd5;text-shadow:2px 0 #ff00c8,-2px 0 #00aaff}
+#fx .glitch{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#00ffd522 0 2px,transparent 2px 5px);animation:fxflash 3s ease-out forwards;pointer-events:none}
 .card{overflow:hidden}
 .card.t0{background:linear-gradient(160deg,#3a2c22,#16110d)}
 .card.t1{background:linear-gradient(160deg,#27402f,#0f1a13)}
@@ -195,7 +202,7 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <script>
 const TB=[
 {n:'Common',w:5000,c:'#9aa0b8',v:1},{n:'Uncommon',w:2500,c:'#5ee08a',v:3},{n:'Rare',w:1000,c:'#4aa8ff',v:10},
-{n:'Epic',w:200,c:'#b36bff',v:50},{n:'Legendary',w:40,c:'#ffb02e',v:300},{n:'Mythic',w:5,c:'#ff4d6d',v:2500},{n:'Divine',w:1,c:'#ffffff',v:25000}];
+{n:'Epic',w:200,c:'#b36bff',v:50},{n:'Legendary',w:40,c:'#ffb02e',v:300},{n:'Mythic',w:5,c:'#ff4d6d',v:2500},{n:'Divine',w:1,c:'#ffffff',v:25000},{n:'Secret',w:0,c:'#00ffd5',v:250000}];
 // Each theme lists 7 tiers (Common to Divine) of [emoji, name]. Names must be 30 characters or less and must not contain "|".
 const THEMES={
 classic:{n:'Classic',e:'🎲',items:[
@@ -205,7 +212,8 @@ classic:{n:'Classic',e:'🎲',items:[
 [['🐉','Baby Dragon'],['🔮','Oracle Orb'],['👑','Lost Crown']],
 [['🌋','Magma Heart'],['🦄','Unicorn'],['⚡','Storm Core']],
 [['🌌','Galaxy Shard'],['☄️','Comet Soul']],
-[['✨','The Origin']]]},
+[['✨','The Origin']],
+[['🕳️','The Void']]]},
 football:{n:'Football Cards',e:'⚽',items:[
 [['🧤','Bobby Fumbleton','GK'],['🦵','Ted Trippington','CB'],['🐢','Slow Sam Pellett','LB'],['🪑','Gary Benchwood','CM']],
 [['🏃','Ivo Brandt','RW'],['🧤','Piotr Nowacki','GK'],['🛡️','Dario Kessler','CB']],
@@ -213,7 +221,8 @@ football:{n:'Football Cards',e:'⚽',items:[
 [['🎯','Mateo Cordero','CAM'],['🥇','Idris Kamara','ST'],['🛡️','Viktor Haldane','CB']],
 [['🌟','Andre Beaumont','LW'],['🏆','Hugo Salvatierra','CAM']],
 [['🔥','Ruben Castellanos','ST'],['🪄','Luka Brandvold','CM']],
-[['🐐','The Magician','RW'],['🚀','The Titan','ST']]]},
+[['🐐','The Magician','RW'],['🚀','The Titan','ST']],
+[['👁️','The Phantom Ten','CAM']]]},
 basketball:{n:'Basketball Cards',e:'🏀',items:[
 [['🏀','Dribble Dan Foulkes','PG'],['🥅','Brick Barry Rimmer','SG'],['👟','Slippy Joe Tanner','SF'],['🪑','Benny Pine','C']],
 [['🏃','Marcus Delacroix','SG'],['🧤','Owen Fitzgerald','PF'],['📋','Yuri Petrenko','C']],
@@ -221,7 +230,8 @@ basketball:{n:'Basketball Cards',e:'🏀',items:[
 [['⭐','Cairo Washington-Lee','PG'],['👑','Isaiah Montrose','SF'],['🔒','Anton Rask','PF']],
 [['🏆','Darius Kingsley','SG'],['💎','Zeke Lamarr','PG']],
 [['🔥','Tobias Wren','PF'],['🎩','Milo Calderwood','PG']],
-[['🌙','The Midnight Legend','SG'],['🌊','The Splash Prophet','PG']]]},
+[['🌙','The Midnight Legend','SG'],['🌊','The Splash Prophet','PG']],
+[['👽','The Cosmic Giant','C']]]},
 baseball:{n:'Baseball Cards',e:'⚾',items:[
 [['🧢','Clumsy Carl Mudge','LF'],['🧤','Butterfingers Bud','3B'],['⚾','Wild Willy Pitch','P'],['🪵','Splinter Stan','C']],
 [['🏃','Hector Villanueva','CF'],['💪','Nolan Brightwater','P'],['📋','Sven Aldrich','2B']],
@@ -229,7 +239,8 @@ baseball:{n:'Baseball Cards',e:'⚾',items:[
 [['⭐','Abel Quintana','C'],['🔥','Gus Hollander','P'],['🏟️','Tyrell Banks','RF']],
 [['🏆','Wade Calloway','CF'],['👑','Bruno Maldonado','1B']],
 [['☄️','Cyrus Vandermeer','P'],['🌠','Lars Oyelaran','LF']],
-[['🐐','The Immortal Slugger','RF'],['⚡','The Unhittable','P']]]},
+[['🐐','The Immortal Slugger','RF'],['⚡','The Unhittable','P']],
+[['🌌','The Ghost Batter','DH']]]},
 cars:{n:'Cars',e:'🏎️',items:[
 [['🛒','Rusty Shopping Cart'],['🚲','Wobbly Bicycle'],['🚗','Smoking Old Banger'],['🛞','Flat Tire Wreck']],
 [['🚙','Family Hatchback'],['🚐','Old Camper Van'],['🛻','Farm Pickup']],
@@ -237,7 +248,8 @@ cars:{n:'Cars',e:'🏎️',items:[
 [['🏎️','Entry Supercar'],['⚡','Electric Roadster'],['🚓','Vintage Classic']],
 [['🔥','Track Hypercar'],['🏆','Le Mans Racer']],
 [['🚀','Open-Wheel Prototype'],['🌌','Concept From The Future']],
-[['🏁','The Grand Prix Phantom'],['🐂','The Thunder Bull Hypercar']]]},
+[['🏁','The Grand Prix Phantom'],['🐂','The Thunder Bull Hypercar']],
+[['🛸','The Warp Drive Racer']]]},
 bikes:{n:'Motorbikes',e:'🏍️',items:[
 [['🛵','Rusty Moped'],['🛴','Flat Tire Scooter'],['🚲','Squeaky Pedal Bike'],['🏍️','Stalled Dirt Bike']],
 [['🏍️','Commuter Bike'],['📦','Delivery Scooter'],['☕','Cafe Racer Wreck']],
@@ -245,7 +257,8 @@ bikes:{n:'Motorbikes',e:'🏍️',items:[
 [['💨','Sport Bike'],['⚡','Superbike'],['🧭','Adventure Tourer']],
 [['🏁','Track Racer'],['🔧','Custom Chopper']],
 [['🚀','Prototype Racer'],['🔋','Electric Rocket']],
-[['🌑','The Midnight Racer'],['🌩️','The Lightning Superbike']]]},
+[['🌑','The Midnight Racer'],['🌩️','The Lightning Superbike']],
+[['👻','The Phantom Rider']]]},
 space:{n:'Space',e:'🚀',items:[
 [['🔩','Rusty Bolt'],['📡','Broken Antenna'],['🛰️','Dented Satellite'],['🌫️','Space Dust']],
 [['🌑','Moon Rock'],['🌦️','Weather Satellite'],['🛸','Space Probe']],
@@ -253,7 +266,8 @@ space:{n:'Space',e:'🚀',items:[
 [['🚀','Heavy Rocket'],['🔭','Telescope Array'],['🔴','Red Planet Colony']],
 [['🪐','Gas Giant'],['🕳️','Black Hole']],
 [['💫','Neutron Star'],['🌌','Galaxy Core']],
-[['💥','The Big Bang'],['♾️','The Infinite Universe']]]},
+[['💥','The Big Bang'],['♾️','The Infinite Universe']],
+[['🕳️','The Forbidden Star']]]},
 animals:{n:'Animals',e:'🐾',items:[
 [['🐦','Street Pigeon'],['🐀','Stray Rat'],['🐌','Garden Snail'],['🐸','Muddy Frog']],
 [['🐈','House Cat'],['🦊','Red Fox'],['🦉','Night Owl']],
@@ -261,7 +275,8 @@ animals:{n:'Animals',e:'🐾',items:[
 [['🐅','Tiger'],['🐻‍❄️','Polar Bear'],['🦈','Hunting Shark']],
 [['🦁','Golden Lion'],['🐆','Snow Leopard']],
 [['🔥','Phoenix'],['🐙','The Kraken']],
-[['🌙','The Moon Wolf'],['☀️','The Sun Eagle']]]},
+[['🌙','The Moon Wolf'],['☀️','The Sun Eagle']],
+[['🐲','The Ancient One']]]},
 fantasy:{n:'Fantasy',e:'🐉',items:[
 [['🧪','Goblin Scrap'],['🪄','Broken Wand'],['🟢','Slime Puddle'],['📜','Soggy Scroll']],
 [['🧙','Apprentice Mage'],['🏹','Elf Archer'],['⛏️','Dwarf Miner']],
@@ -269,7 +284,8 @@ fantasy:{n:'Fantasy',e:'🐉',items:[
 [['🦅','Griffin'],['🥚','Dragon Egg'],['🗡️','Enchanted Sword']],
 [['🐉','Dragon'],['🔮','Archmage']],
 [['🔥','Elder Dragon'],['⛈️','Titan of Storms']],
-[['🌳','The World Tree'],['👑','The Dragon God']]]},
+[['🌳','The World Tree'],['👑','The Dragon God']],
+[['🔱','The Creator Spirit']]]},
 gaming:{n:'Gaming',e:'🎮',items:[
 [['🎮','Cracked Controller'],['🔋','Dead Battery'],['💾','Dusty Cartridge'],['🧵','Tangled Cable']],
 [['🪙','Arcade Token'],['📟','Handheld Console'],['🎧','Headset']],
@@ -277,7 +293,8 @@ gaming:{n:'Gaming',e:'🎮',items:[
 [['🖥️','Gaming PC'],['🥽','VR Headset'],['🏆','Tournament Trophy']],
 [['👕','Pro Player Jersey'],['🥇','Golden Controller']],
 [['⏱️','Speedrun World Record'],['🧪','Prototype Console']],
-[['👾','The Final Boss'],['💾','The Legendary Save File']]]},
+[['👾','The Final Boss'],['💾','The Legendary Save File']],
+[['🧿','The Glitch In The Matrix']]]},
 music:{n:'Music',e:'🎸',items:[
 [['🎸','Broken Guitar String'],['🎺','Out Of Tune Kazoo'],['📀','Cracked Record'],['🎧','Tangled Earbuds']],
 [['🎵','Harmonica'],['🥁','Tambourine'],['🎤','Street Busker']],
@@ -285,7 +302,8 @@ music:{n:'Music',e:'🎸',items:[
 [['🎙️','Studio Mic'],['💿','Vinyl Collection'],['🎪','Festival Stage']],
 [['💿','Platinum Record'],['🎹','Golden Piano']],
 [['🌍','World Tour'],['🏛️','Symphony Hall']],
-[['🎼','The Perfect Song'],['🎤','The Legendary Voice']]]}
+[['🎼','The Perfect Song'],['🎤','The Legendary Voice']],
+[['🎶','The Song Of Creation']]]}
 };
 const THEME_COST=1000;
 let TIERS=[],CUR='classic';
@@ -293,12 +311,12 @@ function setTheme(id){if(!THEMES[id])id='classic';CUR=id;TIERS=TB.map((b,i)=>Obj
 const KT=(th,ti,name)=>th==='classic'?ti+'-'+name:th+'.'+ti+'-'+name;
 const K=(ti,name)=>KT(CUR,ti,name);
 // Every item has odds 1 in N and earns N points per second while you play. Tier ranges (lowest, highest N):
-const NR=[[2,8],[20,100],[500,5000],[30000,300000],[2e6,2e7],[1e8,5e8],[7e8,1e9]];
+const NR=[[2,8],[20,100],[500,5000],[30000,300000],[2e6,2e7],[1e8,5e8],[7e8,1e9],[5e11,5e11]];
 const sig=x=>{const e=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.round(x/e)*e};
 const ODDS={};
 Object.entries(THEMES).forEach(([id,th])=>th.items.forEach((arr,ti)=>arr.forEach((it,j)=>{const lo=NR[ti][0],hi=NR[ti][1],m=arr.length;ODDS[KT(id,ti,it[1])]=sig(lo*Math.pow(hi/lo,m>1?j/(m-1):1))})));
 const BOOST_FROM=500;
-const rating=N=>Math.round(40+59*Math.log10(N)/9);
+const rating=N=>Math.min(100,Math.round(40+59*Math.log10(N)/9));
 const UPS=[
 {id:'luck',name:'Luck',desc:'Luck level = luck multiplier (Lv 3 = x3)',base:15,mult:1.3,max:99},
 {id:'speed',name:'Roll Speed',desc:'Faster rolls',base:25,mult:1.8,max:8},
@@ -328,6 +346,14 @@ const isCreator=()=>S.rank==='creator';
 const luck=()=>1+S.lv.luck;
 const cost=u=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
 const delay=()=>Math.max(250,900-S.lv.speed*80);
+const MUTS=[
+{id:'cosmic',n:'Cosmic',i:'🌌',m:20000,cap:.02,c:'#b36bff'},{id:'rainbow',n:'Rainbow',i:'🌈',m:2000,cap:.05,c:'#ff7bd5'},
+{id:'diamond',n:'Diamond',i:'💎',m:200,cap:.1,c:'#7fe8ff'},{id:'golden',n:'Golden',i:'🌟',m:40,cap:.2,c:'#ffb02e'},{id:'shiny',n:'Shiny',i:'✨',m:8,cap:.3,c:'#ffe27a'}];
+const MUT={};MUTS.forEach(x=>MUT[x.id]=x);
+const mutP=x=>Math.min(x.cap,luck()/x.m);
+function pickMut(){let u=Math.random();for(const x of MUTS){const p=mutP(x);if(u<p)return x;u-=p}return null}
+const baseKey=k=>k.split('*')[0];
+const oddsOfKey=k=>{const a=k.split('*'),n=ODDS[a[0]];return n?n*(a[1]&&MUT[a[1]]?MUT[a[1]].m:1):0};
 function dist(){const L=luck(),th=THEMES[CUR];const rows=[];
 th.items.forEach((arr,ti)=>arr.forEach((it,j)=>rows.push({ti,j,it,N:ODDS[K(ti,it[1])]})));
 const boosted=rows.filter(r=>r.N>=BOOST_FROM),low=rows.filter(r=>r.N<BOOST_FROM);
@@ -341,8 +367,8 @@ for(const r of rare){if(u<r.p)return r;u-=r.p}
 const low=rows.filter(r=>r.N<BOOST_FROM);let x=Math.random()*low.reduce((a,r)=>a+r.p,0);
 for(const r of low){x-=r.p;if(x<0)return r}return low[0]}
 const bonusM=()=>1+S.lv.bonus*.25;
-function income(){let t=0;for(const k in S.found){const n=ODDS[k];if(n)t+=n*S.found[k]}return t*bonusM()}
-function fmt(n){return n>=1e12?(n/1e12).toFixed(2)+'T':n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
+function income(){let t=0;for(const k in S.found){const n=oddsOfKey(k);if(n)t+=n*S.found[k]}return t*bonusM()}
+function fmt(n){return n>=1e18?(n/1e18).toFixed(2)+'Qi':n>=1e15?(n/1e15).toFixed(2)+'Qa':n>=1e12?(n/1e12).toFixed(2)+'T':n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
 let busy=false,autoOn=false,timer=null;
 // ---- sound (synthesized with Web Audio, no files)
 let AC=null,MUTE=false;try{MUTE=localStorage.getItem('rof_mute')==='1'}catch(e){}
@@ -358,6 +384,7 @@ const g=a.createGain();g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToVa
 s.connect(fl);fl.connect(g);g.connect(a.destination);s.start(T)}
 const NT=n=>440*Math.pow(2,(n-9)/12); // semitones above middle C
 const SFX={
+mut(i){const k=Math.max(1,5-i);for(let j=0;j<k+2;j++)tone(NT(12+j*4)*(1+(4-i)*.05),j*.06,.4,'sine',.09);if(i<=2)noise(0,.4,.12,3000,10000)},
 tick(){tone(520+Math.random()*120,0,.05,'triangle',.05)},
 buy(){tone(NT(12),0,.12,'square',.08);tone(NT(19),.09,.25,'square',.08);tone(NT(24),.18,.35,'triangle',.07)},
 reveal(ti){
@@ -367,6 +394,7 @@ reveal(ti){
  if(ti===3){[0,4,7,12,16].forEach((n,i)=>{tone(NT(n),i*.07,.45,'triangle',.13);tone(NT(n+12),i*.07,.35,'sine',.06)});noise(0,.5,.12,2000,9000);return}
  if(ti===4){[0,4,7,12,16,19].forEach((n,i)=>{tone(NT(n),i*.07,.7,'sawtooth',.07);tone(NT(n+12),i*.07,.5,'sine',.08)});tone(55,0,.7,'sine',.35,40);noise(0,.7,.18,800,9000);return}
  if(ti===5){noise(0,.5,.25,300,6000);tone(46,0,1.2,'sine',.5,30);[0,3,7,12,15,19,24].forEach((n,i)=>{tone(NT(n),.25+i*.07,1,'sawtooth',.07);tone(NT(n+12),.25+i*.07,.8,'square',.04)});return}
+ if(ti>=7){for(let i=0;i<10;i++)noise(i*.11,.08,.25,400+Math.random()*3000,200+Math.random()*6000);tone(3000,0,1.4,'sawtooth',.08,40);tone(25,1.2,3.5,'sine',.9,20);noise(1.2,.8,.5,60,2500);[0,3,6,12,15,18,24].forEach(n=>{tone(NT(n),1.3,3,'sawtooth',.06);tone(NT(n)*.5,1.3,3,'sine',.12)});for(let i=0;i<20;i++)tone(800+Math.random()*4000,1.4+i*.1,.25,'square',.04);return}
  // Divine: riser, huge boom, choir-like chord, sparkles
  noise(0,.95,.3,200,9000);tone(110,0,.95,'sawtooth',.1,1760);tone(220,0,.95,'sine',.12,3520);
  tone(36,.9,2.4,'sine',.7,28);noise(.9,.5,.4,100,3000);
@@ -385,16 +413,16 @@ clearInterval(spinI);$('emoji').classList.remove('spin');
 const pk=pick(),ti=pk.ti,t=TIERS[ti],it=pk.it,odds=Math.round(1/pk.p);
 const gain=Math.ceil(t.v*bonusM());
 S.coins+=gain;S.rolls++;
-const k=K(ti,it[1]);const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
+const mu=pickMut(),k=K(ti,it[1])+(mu?'*'+mu.id:''),eff=pk.N*(mu?mu.m:1),oddsE=Math.round(1/(pk.p*(mu?mutP(mu):1)));const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
 $('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').offsetWidth;$('emoji').classList.add('pop');
-$('iname').textContent=it[1]+(isNew?' (NEW!)':'');
-$('irar').textContent=t.n.toUpperCase()+'  ·  '+(it[2]?it[2]+'  ·  ':'')+'OVR '+rating(pk.N);$('irar').style.color=t.c;
-$('iodds').textContent='1 in '+odds.toLocaleString()+'  ·  +'+fmt(pk.N*bonusM())+'/sec  ·  +'+fmt(gain)+' points';
+$('iname').textContent=(mu?mu.i+' '+mu.n+' ':'')+it[1]+(isNew?(mu?' (NEW MUTATION!)':' (NEW!)'):'');
+$('irar').textContent=t.n.toUpperCase()+'  ·  '+(it[2]?it[2]+'  ·  ':'')+'OVR '+rating(eff)+(mu?'  ·  '+mu.n.toUpperCase()+' x'+mu.m.toLocaleString():'');$('irar').style.color=t.c;
+$('iodds').textContent='1 in '+oddsE.toLocaleString()+'  ·  +'+fmt(eff*bonusM())+'/sec  ·  +'+fmt(gain)+' points';
 st.style.borderColor=t.c;st.style.background=ti>=2?'linear-gradient(160deg,'+t.c+'33,var(--panel) 70%)':'';st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
 busy=false;$('roll').disabled=false;
-SFX.reveal(ti);
+SFX.reveal(ti);if(mu)SFX.mut(MUTS.indexOf(mu));
 render();save();
-if(ti>=3){const wasAuto=autoOn;if(autoOn){autoOn=false;clearTimeout(timer);render()}celebrate(ti,pk,t,wasAuto)}
+if(ti>=3||(mu&&mu.m>=40)){const wasAuto=autoOn;if(autoOn){autoOn=false;clearTimeout(timer);render()}celebrate(ti,pk,t,wasAuto,mu,eff,oddsE)}
 if(autoOn)timer=setTimeout(roll,delay()*.6);
 },delay());
 }
@@ -425,7 +453,7 @@ renderAll()}catch(e){}}
 function renderAll(){renderGate();renderAcct();renderFriends();renderTrade();
 const n=ME?ME.incoming.length+ME.trades.filter(t=>t.status==='pending'&&!t.mine).length:0;$('reqn').textContent=n?' ('+n+')':''}
 function showTab(t){$('tabgame').style.display=t==='g'?'':'none';$('tabsocial').style.display=t==='s'?'':'none';$('tg').classList.toggle('on',t==='g');$('ts').classList.toggle('on',t==='s')}
-const itemLabel=k=>{const m=k.match(/^(?:([a-z]+)\.)?(\d)-(.+)$/);if(!m)return k;const th=THEMES[m[1]||'classic'];const it=th&&th.items[+m[2]]&&th.items[+m[2]].find(i=>i[1]===m[3]);return (it?it[0]+' ':'')+m[3]};
+const itemLabel=k=>{const mu=k.split('*')[1],m=baseKey(k).match(/^(?:([a-z]+)\.)?(\d)-(.+)$/);if(!m)return k;const th=THEMES[m[1]||'classic'];const it=th&&th.items[+m[2]]&&th.items[+m[2]].find(i=>i[1]===m[3]);return (MUT[mu]?MUT[mu].i+' '+MUT[mu].n+' ':'')+(it?it[0]+' ':'')+m[3]};
 const sideText=sd=>{const a=Object.entries(sd.items||{}).map(([k,v])=>v+'x '+itemLabel(k));if(sd.credits)a.push(sd.credits.toLocaleString()+' credits');return a.length?a.join(', '):'nothing'};
 function renderAcct(){
 const a=$('acct');$('social').style.display=TOKEN?'':'none';
@@ -577,21 +605,21 @@ $('ups').innerHTML=UPS.map(u=>{const lv=S.lv[u.id],maxed=lv>=u.max&&!isCreator()
 const dis=!isCreator()&&(maxed||(S.coins<c&&S.credits<c));
 return '<div class="up"><div><b>'+u.name+(u.id==='luck'?' Lv '+(lv+1)+' → x'+(lv+1):u.max>1?' Lv '+lv:'')+'</b><small>'+u.desc+'</small></div><button data-u="'+u.id+'" '+(dis?'disabled':'')+'>'+(isCreator()?'FREE':maxed?'MAX':'🪙 '+fmt(c))+'</button></div>'}).join('');
 let tot=0,got=0;
-$('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const n=S.found[K(ti,it[1])]||0;if(n)got++;
-return '<div class="card t'+ti+(n?'':' locked')+'" style="border-color:'+t.c+'"><div class="r" style="color:'+t.c+'">'+rating(ODDS[K(ti,it[1])])+'<small>'+(it[2]||THEMES[CUR].e)+'</small></div><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n+' · ':'')+'1/'+fmt(ODDS[K(ti,it[1])])+'</div><div class="c">+'+fmt(ODDS[K(ti,it[1])])+'/s</div></div>'}).join('')+'</div>').join('');
+$('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const bk=K(ti,it[1]),n=S.found[bk]||0,mus=MUTS.filter(x=>S.found[bk+'*'+x.id]);if(n||mus.length)got++;
+return '<div class="card t'+ti+(n?'':' locked')+'" style="border-color:'+t.c+'"><div class="r" style="color:'+t.c+'">'+rating(ODDS[K(ti,it[1])])+'<small>'+(it[2]||THEMES[CUR].e)+'</small></div><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n+' · ':'')+'1/'+fmt(ODDS[K(ti,it[1])])+'</div><div class="c">+'+fmt(ODDS[K(ti,it[1])])+'/s</div>'+mus.map(x=>'<div class="c" style="color:'+x.c+'">'+x.i+' x'+S.found[bk+'*'+x.id]+'</div>').join('')+'</div>'}).join('')+'</div>').join('');
 $('colcount').textContent='('+got+'/'+tot+')';
 }
 let fxT=null;
 function closeFx(){clearTimeout(fxT);const f=$('fx');f.style.display='none';f.innerHTML='';document.body.classList.remove('shake')}
-function celebrate(ti,pk,t,auto){
-const lvl=ti>=6?3:ti===5?2:1,f=$('fx'),it=pk.it,pos=it[2]?it[2]+' · ':'';
+function celebrate(ti,pk,t,auto,mu,eff,oddsE){
+const lvl=ti>=7||(mu&&mu.m>=20000)?4:ti===6||(mu&&mu.m>=2000)?3:ti===5||(mu&&mu.m>=200)?2:1,f=$('fx'),it=pk.it,pos=it[2]?it[2]+' · ':'';
 f.className='l'+lvl;f.style.setProperty('--c',t.c);
 const cols=['#ffb02e','#ff4d6d','#4aa8ff','#5ee08a','#b36bff','#fff'];let ps='';
-for(let i=0;i<lvl*34;i++){const a=Math.random()*6.283,d=120+Math.random()*(lvl*160);ps+='<span class="p" style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d)+'px;--d:'+(1.2+Math.random()*1.4).toFixed(2)+'s;background:'+(lvl===3?cols[i%6]:t.c)+'"></span>'}
-f.innerHTML='<div class="rays"></div>'+ps+(lvl>=2?'<div class="flash"></div>':'')+'<div class="fxcard"><div class="fxt">'+(lvl===3?'✨ DIVINE PULL ✨':lvl===2?'🔥 MYTHIC PULL 🔥':'⭐ '+t.n.toUpperCase()+' PULL ⭐')+'</div><div class="fxe">'+it[0]+'</div><div class="fxn">'+esc(it[1])+'</div><div class="fxs">'+pos+'OVR '+rating(pk.N)+'</div><div class="fxi">1 in '+Math.round(1/pk.p).toLocaleString()+' · +'+fmt(pk.N*bonusM())+'/sec</div>'+(auto?'<div class="fxi">⏹ Auto-roll stopped</div>':'')+'<div class="fxh">tap to continue</div></div>';
+for(let i=0;i<Math.min(lvl,3)*34+(lvl===4?60:0);i++){const a=Math.random()*6.283,d=120+Math.random()*(lvl*160);ps+='<span class="p" style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d)+'px;--d:'+(1.2+Math.random()*1.4).toFixed(2)+'s;background:'+(lvl>=3?cols[i%6]:t.c)+'"></span>'}
+f.innerHTML='<div class="rays"></div>'+ps+(lvl>=2?'<div class="flash"></div>':'')+(lvl===4?'<div class="glitch"></div>':'')+'<div class="fxcard"><div class="fxt">'+(ti>=7?'🕳️ SECRET PULL 🕳️':mu&&lvl>=3&&ti<6?mu.i+' '+mu.n.toUpperCase()+' MUTATION '+mu.i:lvl>=3?'✨ DIVINE PULL ✨':lvl===2?'🔥 MYTHIC PULL 🔥':'⭐ '+(ti>=3?t.n.toUpperCase():(mu?mu.n.toUpperCase():''))+' PULL ⭐')+'</div><div class="fxe">'+it[0]+'</div><div class="fxn">'+(mu?mu.i+' '+mu.n+' ':'')+esc(it[1])+'</div><div class="fxs">'+pos+'OVR '+rating(eff)+(mu?' · '+mu.n+' ×'+mu.m.toLocaleString():'')+'</div><div class="fxi">1 in '+oddsE.toLocaleString()+' · +'+fmt(eff*bonusM())+'/sec</div>'+(auto?'<div class="fxi">⏹ Auto-roll stopped</div>':'')+'<div class="fxh">tap to continue</div></div>';
 f.style.display='flex';if(lvl>=2)document.body.classList.add('shake');
 $('stage').classList.remove('hit');void $('stage').offsetWidth;$('stage').classList.add('hit');
-clearTimeout(fxT);fxT=setTimeout(closeFx,lvl===3?9000:lvl===2?4500:3000)}
+clearTimeout(fxT);fxT=setTimeout(closeFx,lvl===4?12000:lvl===3?9000:lvl===2?4500:3000)}
 $('fx').onclick=closeFx;
 let lastTick=Date.now(),tickN=0;
 setInterval(()=>{const now=Date.now(),dt=Math.min(5,(now-lastTick)/1000);lastTick=now;

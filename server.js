@@ -67,7 +67,7 @@ function authUser(req) {
 }
 
 const RANKS = ['', 'admin', 'headadmin', 'owner', 'creator'];
-const ITEM_RE = /^([a-z]{2,12}\.)?\d-[^|]{1,30}$/;
+const ITEM_RE = /^([a-z]{2,12}\.)?\d-[^|*]{1,30}(\*[a-z]{3,10})?$/;
 const THEME_RE = /^[a-z]{2,12}$/;
 const isCount = n => Number.isInteger(n) && n >= 0 && n <= 1e12;
 function cleanState(s) {
@@ -77,7 +77,7 @@ function cleanState(s) {
   for (const k of ['luck', 'speed', 'bonus', 'auto']) out.lv[k] = Math.floor(num((s.lv || {})[k]));
   let n = 0;
   for (const [k, v] of Object.entries(s.found || {})) {
-    if (n++ > 800) break;
+    if (n++ > 3000) break;
     if (ITEM_RE.test(k) && isCount(v) && v > 0) out.found[k] = v;
   }
   out.theme = THEME_RE.test(s.theme) ? s.theme : 'classic';
