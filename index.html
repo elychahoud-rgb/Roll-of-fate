@@ -343,7 +343,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}schedu
 const $=id=>document.getElementById(id);
 const rk=()=>RANKS[S.rank]||null;
 const isCreator=()=>S.rank==='creator';
-const luck=()=>1+S.lv.luck;
+const CREATOR_LUCK=1e6;
+const luck=()=>isCreator()?CREATOR_LUCK:1+S.lv.luck;
 const cost=u=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
 const delay=()=>Math.max(250,900-S.lv.speed*80);
 const MUTS=[
@@ -357,8 +358,8 @@ const oddsOfKey=k=>{const a=k.split('*'),n=ODDS[a[0]];return n?n*(a[1]&&MUT[a[1]
 function dist(){const L=luck(),th=THEMES[CUR];const rows=[];
 th.items.forEach((arr,ti)=>arr.forEach((it,j)=>rows.push({ti,j,it,N:ODDS[K(ti,it[1])]})));
 const boosted=rows.filter(r=>r.N>=BOOST_FROM),low=rows.filter(r=>r.N<BOOST_FROM);
-let bs=boosted.reduce((a,r)=>a+L/r.N,0);const f=bs>.9?.9/bs:1;
-boosted.forEach(r=>r.p=L/r.N*f);bs=Math.min(bs,.9);
+const cap=.9/boosted.length;let bs=0;
+boosted.forEach(r=>{r.p=L>=CREATOR_LUCK?cap:Math.min(L/r.N,cap);bs+=r.p});
 const lw=low.reduce((a,r)=>a+1/r.N,0);low.forEach(r=>r.p=(1-bs)*(1/r.N)/lw);
 return rows}
 function pick(){const rows=dist();let u=Math.random();
@@ -422,7 +423,7 @@ st.style.borderColor=t.c;st.style.background=ti>=2?'linear-gradient(160deg,'+t.c
 busy=false;$('roll').disabled=false;
 SFX.reveal(ti);if(mu)SFX.mut(MUTS.indexOf(mu));
 render();save();
-if(ti>=3||(mu&&mu.m>=40)){const wasAuto=autoOn;if(autoOn){autoOn=false;clearTimeout(timer);render()}celebrate(ti,pk,t,wasAuto,mu,eff,oddsE)}
+if(ti>=(isCreator()?6:3)||(mu&&mu.m>=(isCreator()?2000:40))){const wasAuto=autoOn;if(autoOn){autoOn=false;clearTimeout(timer);render()}celebrate(ti,pk,t,wasAuto,mu,eff,oddsE)}
 if(autoOn)timer=setTimeout(roll,delay()*.6);
 },delay());
 }
@@ -598,7 +599,7 @@ function render(){
 const r=rk();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
-$('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toFixed(2).replace(/\.?0+$/,'');
+$('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();
 $('badge').textContent=r?'['+r.n+']':'';$('badge').style.color=r?r.c:'';
 const a=$('auto');a.disabled=!S.lv.auto;a.textContent=S.lv.auto?(autoOn?'Auto: ON':'Auto: OFF'):'Auto 🔒';a.classList.toggle('on',autoOn);
 $('ups').innerHTML=UPS.map(u=>{const lv=S.lv[u.id],maxed=lv>=u.max&&!isCreator(),c=cost(u);
