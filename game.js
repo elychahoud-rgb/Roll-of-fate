@@ -17,15 +17,6 @@ classic:{n:'Classic',e:'🎲',items:[
 [['🌌','Galaxy Shard'],['☄️','Comet Soul']],
 [['✨','The Origin']],
 [['🕳️','The Void']]]},
-slime:{n:'Slimes',e:'🟢',items:[
-[['🟢','Green Slime'],['🔵','Blue Slime'],['💧','Puddle Slime'],['🫧','Bubble Slime']],
-[['🌿','Mint Slime'],['🍬','Bubblegum Slime'],['🍮','Jelly Slime']],
-[['🌋','Lava Slime'],['🧊','Ice Slime'],['☣️','Toxic Slime']],
-[['🌌','Galaxy Slime'],['💎','Crystal Slime'],['👻','Ghost Slime']],
-[['🌈','Rainbow Slime'],['🏆','Golden Slime']],
-[['🕳️','Void Slime'],['🪐','Nebula Slime']],
-[['👑','The Slime King'],['✨','Primordial Goo']],
-[['🧬','The Glitched Slime']]]},
 football:{n:'Football Cards',e:'⚽',items:[
 [['🧤','Bobby Fumbleton','GK'],['🦵','Ted Trippington','CB'],['🐢','Slow Sam Pellett','LB'],['🪑','Gary Benchwood','CM']],
 [['🏃','Ivo Brandt','RW'],['🧤','Piotr Nowacki','GK'],['🛡️','Dario Kessler','CB']],
@@ -266,11 +257,12 @@ S.hi.tier=Math.max(S.hi.tier,ti);if(mu)S.hi.mut=Math.max(S.hi.mut,mu.m);
 addProg(S,'rolls',now);if(ti>=2)addProg(S,'rare',now);if(ti>=3)addProg(S,'epic',now);if(mu)addProg(S,'mut',now);
 const drop=(G.CR_DROP[ti]||0)+(mu?G.MUT_DROP[mu.id]:0);S.credits+=drop;G.trackHi(S);
 return {ok:true,ti,j:pk.j,mu:mu?mu.id:null,isNew,gain,drop,odds:Math.round(1/pk.p),oddsE:Math.round(1/(pk.p*(mu?G.mutP(S,mu):1))),eff:pk.N*(mu?mu.m:1)}};
-G.upgrade=function(S,id){const u=UPS.find(x=>x.id===id);if(!u)return {error:'Unknown upgrade'};
-if(isCreator(S)){S.lv[id]++;return {ok:true}}
-if(S.lv[id]>=u.max)return {error:'Maxed'};const c=G.cost(S,u);
+G.upgrade=function(S,id){let n=1;if(id==='luck10'){id='luck';n=10}
+const u=UPS.find(x=>x.id===id);if(!u)return {error:'Unknown upgrade'};
+if(isCreator(S)){S.lv[id]+=n;return {ok:true}}
+n=Math.min(n,u.max-S.lv[id]);if(n<=0)return {error:'Maxed'};const c=G.cost(S,u)*n;
 if(S.coins>=c)S.coins-=c;else if(S.credits>=c)S.credits-=c;else return {error:'Not enough points'};
-S.lv[id]++;return {ok:true}};
+S.lv[id]+=n;return {ok:true}};
 G.unlockTheme=function(S,id){if(!THEMES[id])return {error:'Unknown collection'};if(S.themes.includes(id))return {error:'Already unlocked'};
 if(!isCreator(S)){if(S.coins<THEME_COST)return {error:'You need '+THEME_COST.toLocaleString()+' points to unlock a new collection.'};S.coins-=THEME_COST}
 S.themes.push(id);S.theme=id;return {ok:true}};
