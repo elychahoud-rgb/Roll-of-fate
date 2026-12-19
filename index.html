@@ -105,8 +105,11 @@ h2{margin:12px 0 6px}
 <div class="pages">
 <section class="pg on" id="p-roll">
 <style>
-.stage{background:var(--panel);border:2px solid var(--line);border-radius:18px;text-align:center;padding:26px 12px 18px;margin-bottom:12px;transition:border-color .2s,box-shadow .3s}
-.emoji{font-size:72px;line-height:1.1;min-height:80px}
+.biome{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin-bottom:8px;font-size:12px;background:var(--panel)}
+.biome b{font-size:15px}.biome small{color:var(--mut);display:block}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.pchip{font-size:12px;border:1px solid;border-radius:999px;padding:3px 9px;background:#ffffff0d}
+.stage{background:var(--panel);border:2px solid var(--line);border-radius:18px;text-align:center;padding:14px 12px 12px;margin-bottom:10px;transition:border-color .2s,box-shadow .3s}
+.emoji{font-size:64px;line-height:1.1;min-height:70px}
 .iname{font-size:22px;font-weight:700;margin-top:6px}
 .irar{font-size:13px;margin-top:2px;font-weight:600;letter-spacing:.5px}
 .iodds{font-size:12px;color:var(--mut);margin-top:2px;min-height:18px}
@@ -157,6 +160,7 @@ body.shake{animation:fxshake .45s 3}
 @keyframes fxhit{0%{transform:scale(1)}30%{transform:scale(1.07)}100%{transform:scale(1)}}
 </style>
 <div id="fx"></div>
+<div id="biome" class="biome"></div>
 <div id="themebar"></div>
 <div class="stage" id="stage">
 <div class="emoji" id="emoji">❔</div>
@@ -180,6 +184,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 </style>
 <h2>Avatars <small style="font-size:11px;color:var(--mut);font-weight:400">bought with credits · fancier = richer</small></h2>
 <div class="avgrid" id="avshop"></div>
+<h2>Potions <small style="font-size:11px;color:var(--mut);font-weight:400">bought with credits · timers stack</small></h2>
+<div id="potions"></div>
 <h2>Upgrades</h2>
 <div id="ups"></div>
 <h2>Collections</h2>
@@ -311,6 +317,22 @@ const bonusM=()=>G.bonusM(S),incM=()=>G.incM(S),income=()=>G.income(S);
 const SUF=[[1e33,'Dc'],[1e30,'No'],[1e27,'Oc'],[1e24,'Sp'],[1e21,'Sx'],[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'M']];
 function fmt(n){for(const [v,s] of SUF)if(n>=v)return (n/v).toFixed(2)+s;return n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
 let busy=false,autoOn=false,timer=null;
+const POTIONS=G.POTIONS;
+const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
+let biomeId='';
+function renderBiome(){
+const b=G.biome(Date.now()),el=$('biome');if(!el)return;
+if(b.id!==biomeId){biomeId=b.id;if(typeof render==='function'&&TOKEN)setTimeout(render,0)}
+const act2=POTIONS.filter(p=>G.potOn(S,p.id));
+el.style.borderColor=b.c;el.style.boxShadow='0 0 14px '+b.c+(b.id==='clear'?'00':'55');
+el.innerHTML='<div><b style="color:'+b.c+'">'+b.e+' '+b.n+'</b> <span style="color:var(--mut)">· luck x'+b.luck+' · points x'+b.inc+'</span></div><b>'+mmss(b.end-Date.now())+'</b>'
++(act2.length?'<div class="pchips" style="flex-basis:100%;margin:0">'+act2.map(p=>'<span class="pchip" style="border-color:'+p.c+';color:'+p.c+'">'+p.e+' '+mmss(S.pot[p.id]-Date.now())+'</span>').join('')+'</div>':'');
+el.style.flexWrap='wrap'}
+let potSig='';
+function renderPotions(){
+const sig=Math.min(S.credits,1e9)+'|'+(isCreator()?1:0)+'|'+POTIONS.map(p=>Math.floor((S.pot[p.id]||0)/1000)).join();if(sig===potSig&&!(S.pot&&Object.keys(S.pot).length))return;potSig=sig;
+$('potions').innerHTML=POTIONS.map(p=>'<div class="up"><div><b>'+p.e+' '+p.n+'</b><small>'+p.d+' · '+(p.dur/60)+' min'+(G.potOn(S,p.id)?' · active '+mmss(S.pot[p.id]-Date.now()):'')+'</small></div><button data-pot="'+p.id+'" '+(isCreator()||S.credits>=p.cost?'':'disabled')+'>'+(isCreator()?'FREE':'💳 '+p.cost)+'</button></div>').join('');
+$('potions').querySelectorAll('[data-pot]').forEach(b=>b.onclick=async()=>{const j=await act('potion/buy',{id:b.dataset.pot});if(!j.error)SFX.buy();potSig='';render()})}
 // ---- sound (synthesized with Web Audio, no files)
 let AC=null,MUTE=false;try{MUTE=localStorage.getItem('rof_mute')==='1'}catch(e){}
 function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
@@ -548,7 +570,7 @@ el.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>showPage('shop'));
 if($('thbtn'))$('thbtn').onclick=async()=>{if(busy)return;const j=await act('theme/unlock',{id:$('thadd').value});if(j.error){$('thmsg').textContent=j.error;return}resetStage();render();renderStaff()}}
 function render(){
 const r=rk();
-renderAvatars();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
+renderAvatars();renderPotions();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();
@@ -578,7 +600,7 @@ let lastTick=Date.now(),tickN=0,pinging=false;
 setInterval(async()=>{const now=Date.now(),dt=Math.min(5,(now-lastTick)/1000);lastTick=now;
 if(!TOKEN||document.hidden)return;const inc=income();
 if(inc){S.coins+=inc*dt;S.ips=inc;$('coins').textContent=fmt(S.coins);if(curPage==='goals'&&$('rbprog')){const c=rbCost();$('rbprog').textContent='Need '+fmt(c)+' points ('+(S.coins>=c?'ready!':fmt(c-S.coins)+' to go')+')';$('rbbtn').disabled=S.coins<c}$('ips').textContent='+'+fmt(inc)}
-if(tickN%5===0)updBadge();
+if(tickN%5===0)updBadge();renderBiome();if(tickN%5===0)renderPotions();
 if(++tickN%5===0&&!busy&&!pinging){pinging=true;try{const j=await api('ping',{});if(!busy&&j.ver>=VER){S=j.state;VER=j.ver;setTheme(S.theme);render()}}catch(e){}pinging=false}},1000);
 $('roll').onclick=roll;
 document.querySelectorAll('.bnav button').forEach(b=>b.onclick=()=>showPage(b.dataset.pg));

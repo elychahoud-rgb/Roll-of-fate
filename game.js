@@ -17,6 +17,15 @@ classic:{n:'Classic',e:'🎲',items:[
 [['🌌','Galaxy Shard'],['☄️','Comet Soul']],
 [['✨','The Origin']],
 [['🕳️','The Void']]]},
+slime:{n:'Slimes',e:'🟢',items:[
+[['🟢','Green Slime'],['🔵','Blue Slime'],['💧','Puddle Slime'],['🫧','Bubble Slime']],
+[['🌿','Mint Slime'],['🍬','Bubblegum Slime'],['🍮','Jelly Slime']],
+[['🌋','Lava Slime'],['🧊','Ice Slime'],['☣️','Toxic Slime']],
+[['🌌','Galaxy Slime'],['💎','Crystal Slime'],['👻','Ghost Slime']],
+[['🌈','Rainbow Slime'],['🏆','Golden Slime']],
+[['🕳️','Void Slime'],['🪐','Nebula Slime']],
+[['👑','The Slime King'],['✨','Primordial Goo']],
+[['🧬','The Glitched Slime']]]},
 football:{n:'Football Cards',e:'⚽',items:[
 [['🧤','Bobby Fumbleton','GK'],['🦵','Ted Trippington','CB'],['🐢','Slow Sam Pellett','LB'],['🪑','Gary Benchwood','CM']],
 [['🏃','Ivo Brandt','RW'],['🧤','Piotr Nowacki','GK'],['🛡️','Dario Kessler','CB']],
@@ -172,7 +181,7 @@ const ACH=G.ACH=[
 {id:'th3',n:'Collector',d:'Unlock 3 collections',r:100,ok:S=>S.themes.length>=3},
 {id:'th6',n:'Hoarder',d:'Unlock 6 collections',r:400,ok:S=>S.themes.length>=6}];
 
-G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}}});
+G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},pot:{},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}}});
 const num=(v,max)=>{v=Number(v);return Number.isFinite(v)&&v>0?Math.min(v,max||1e300):0};
 // Make any state object valid (used for old accounts too).
 G.norm=function(x){
@@ -185,16 +194,37 @@ if(!G.RANKS[S.rank])S.rank='';
 S.avatars=(Array.isArray(S.avatars)?S.avatars:[]).filter(a=>AV[a]);if(!S.avatars.includes('rookie'))S.avatars.unshift('rookie');if(!AV[S.avatar]||!S.avatars.includes(S.avatar))S.avatar='rookie';
 S.themes=(Array.isArray(S.themes)?S.themes:[]).filter((t,i,a)=>THEMES[t]&&a.indexOf(t)===i);if(!S.themes.length)S.themes=['classic'];if(!S.themes.includes(S.theme))S.theme=S.themes[0];
 const h=S.hi||{};S.hi={tier:Math.max(-1,Math.min(7,Math.floor(Number(h.tier)||-1))),mut:num(h.mut),ips:num(h.ips)};
-const a={};if(S.ach&&typeof S.ach==='object')for(const x of ACH)if(S.ach[x.id]===2)a[x.id]=2;S.ach=a;
+const a={};if(S.ach&&typeof S.ach==='object')for(const x of ACH)if(S.ach[x.id]===2)a[x.id]=2;S.ach=a;const po={},lim=Date.now()+3.6e6+1e4;for(const p of G.POTIONS){const v=Number(S.pot&&S.pot[p.id]);if(Number.isFinite(v)&&v>0)po[p.id]=Math.min(v,lim)}S.pot=po;
 const d=S.daily||{};S.daily={last:typeof d.last==='string'?d.last.slice(0,10):'',streak:Math.floor(num(d.streak,1e5))};
 const q=S.q||{};const pr={},cl={};for(const k of ['rolls','rare','epic','mut'])pr[k]=Math.floor(num(q.prog&&q.prog[k],1e9));for(const x of QPOOL)if(q.claimed&&q.claimed[x.id])cl[x.id]=1;
 S.q={day:typeof q.day==='string'?q.day.slice(0,10):'',prog:pr,claimed:cl};
 return S};
 const isCreator=S=>S.rank==='creator';G.isCreator=isCreator;
 G.CREATOR_LUCK=1e6;
-G.luck=S=>isCreator(S)?G.CREATOR_LUCK:(1+S.lv.luck)*(1+S.rebirths*.5);
+G.nowFn=()=>Date.now();
+// World biomes rotate every 10 minutes for everyone.
+G.BIOME_MS=600000;
+G.BIOMES=[
+{id:'clear',n:'Clear Skies',e:'☀️',w:30,luck:1,inc:1,c:'#9aa0b8'},
+{id:'rain',n:'Rain',e:'🌧️',w:18,luck:1.5,inc:1,c:'#4aa8ff'},
+{id:'windy',n:'Windy',e:'🌬️',w:14,luck:1,inc:2,c:'#5ee08a'},
+{id:'snow',n:'Snowstorm',e:'❄️',w:10,luck:2,inc:1,c:'#7fe8ff'},
+{id:'starfall',n:'Starfall',e:'🌠',w:8,luck:3,inc:1.5,c:'#ffb02e'},
+{id:'bloodmoon',n:'Blood Moon',e:'🌕',w:6,luck:2,inc:3,c:'#ff4d6d'},
+{id:'glitch',n:'GLITCH',e:'👾',w:3,luck:5,inc:5,c:'#00ffd5'}];
+const hash32=n=>{n=Math.imul(n^(n>>>15),2246822507);n=Math.imul(n^(n>>>13),3266489909);return ((n^(n>>>16))>>>0)/4294967296};
+G.biome=now=>{const slot=Math.floor(now/G.BIOME_MS),tot=G.BIOMES.reduce((a,b)=>a+b.w,0);let x=hash32(slot)*tot,b=G.BIOMES[0];for(const y of G.BIOMES){if(x<y.w){b=y;break}x-=y.w}
+return Object.assign({},b,{end:(slot+1)*G.BIOME_MS})};
+// Potions are bought with credits and last for a while. Buying again adds time (max 1 hour).
+G.POTIONS=[
+{id:'lk2',n:'Luck Potion',e:'🧪',d:'x2 luck',dur:300,cost:50,c:'#5ee08a'},
+{id:'lk5',n:'Mega Luck Potion',e:'⚗️',d:'x5 luck',dur:300,cost:300,c:'#4aa8ff'},
+{id:'sp',n:'Speed Potion',e:'⚡',d:'Rolls twice as fast',dur:300,cost:100,c:'#ffb02e'},
+{id:'in2',n:'Gold Potion',e:'🍯',d:'x2 points per second',dur:600,cost:150,c:'#ffd23f'}];
+const potOn=(S,id)=>(S.pot&&S.pot[id]||0)>G.nowFn();G.potOn=potOn;
+G.luck=S=>isCreator(S)?G.CREATOR_LUCK:(1+S.lv.luck)*(1+S.rebirths*.5)*G.biome(G.nowFn()).luck*(potOn(S,'lk2')?2:1)*(potOn(S,'lk5')?5:1);
 G.cost=(S,u)=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
-G.delay=S=>Math.max(250,900-S.lv.speed*80);
+G.delay=S=>Math.max(250,Math.round((900-S.lv.speed*80)*(potOn(S,'sp')?.5:1)));
 G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)/x.m);
 G.pickMut=S=>{let u=G.rnd();for(const x of MUTS){const p=G.mutP(S,x);if(u<p)return x;u-=p}return null};
 G.baseKey=k=>k.split('*')[0];
@@ -214,7 +244,7 @@ for(const r of rare){if(u<r.p)return r;u-=r.p}
 const low=rows.filter(r=>r.N<BOOST_FROM);let x=G.rnd()*low.reduce((a,r)=>a+r.p,0);
 for(const r of low){x-=r.p;if(x<0)return r}return low[0]};
 G.bonusM=S=>1+S.lv.bonus*.25;
-G.incM=S=>G.bonusM(S)*(1+S.rebirths);
+G.incM=S=>G.bonusM(S)*(1+S.rebirths)*G.biome(G.nowFn()).inc*(potOn(S,'in2')?2:1);
 G.income=S=>{let t=0;for(const k in S.found){const n=G.oddsOfKey(k);if(n)t+=n*S.found[k]}return t*G.incM(S)};
 G.rbCost=S=>5e8*Math.pow(20,S.rebirths);
 const dayStr=now=>new Date(now).toISOString().slice(0,10);G.dayStr=dayStr;
@@ -248,6 +278,9 @@ G.buyAvatar=function(S,id){const a=AV[id];if(!a)return {error:'Unknown avatar'};
 if(!S.avatars.includes(id)){if(!isCreator(S)){if(S.credits<a.p)return {error:'Not enough credits'};S.credits-=a.p}S.avatars.push(id)}
 S.avatar=id;return {ok:true}};
 G.equipAvatar=function(S,id){if(!S.avatars.includes(id))return {error:'Not owned'};S.avatar=id;return {ok:true}};
+G.buyPotion=function(S,id){const p=G.POTIONS.find(x=>x.id===id);if(!p)return {error:'Unknown potion'};
+if(!isCreator(S)){if(S.credits<p.cost)return {error:'Not enough credits'};S.credits-=p.cost}
+const now=G.nowFn(),cur=Math.max(now,S.pot[id]||0);S.pot[id]=Math.min(cur+p.dur*1000,now+3.6e6);return {ok:true}};
 G.rebirth=function(S){const c=G.rbCost(S);if(S.coins<c)return {error:'Not enough points'};
 S.rebirths++;S.coins=0;S.found={};S.lv.luck=0;S.lv.speed=0;S.lv.bonus=0;S.credits+=100*S.rebirths;G.trackHi(S);return {ok:true}};
 G.daily=function(S,now){const t=dayStr(now);if(S.daily.last===t)return {error:'Come back tomorrow'};

@@ -140,6 +140,7 @@ const ACTIONS = {
   upgrade: (S, b) => G.upgrade(S, String(b.id)),
   'theme/unlock': (S, b) => G.unlockTheme(S, String(b.id)),
   'theme/set': (S, b) => G.setTheme(S, String(b.id)),
+  'potion/buy': (S, b) => G.buyPotion(S, String(b.id)),
   'avatar/buy': (S, b) => G.buyAvatar(S, String(b.id)),
   'avatar/equip': (S, b) => G.equipAvatar(S, String(b.id)),
   rebirth: S => G.rebirth(S),
