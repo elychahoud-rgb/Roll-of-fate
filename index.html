@@ -532,13 +532,13 @@ const todaysQuests=()=>G.todaysQuests(Date.now());
 const claimable=()=>G.claimable(S,Date.now());
 const ensureDay=()=>{if(S.q.day!==todayStr())S.q={day:todayStr(),prog:{},claimed:{}}};
 function updBadge(){const n=claimable();$('gbadge').textContent=n?String(n):''}
-async function doRebirth(){const j=await act('rebirth');if(j.error)return;
+async function doRebirth(max){const j=await act('rebirth',{max:!!max});if(j.error)return;
 autoOn=false;clearTimeout(timer);resetStage();SFX.reveal(6);SFX.buy();render();renderGoals(true)}
 function renderGoals(force){if(curPage!=='goals'&&!force)return;ensureDay();
 const c=rbCost(),can=S.coins>=c,avail=S.daily.last!==todayStr(),ns=S.daily.last===yestStr()?S.daily.streak+1:avail?1:S.daily.streak,rew=20*Math.min(ns,10);
 let h='<h2>Rebirth</h2><div class="box"><b>Rebirths: '+S.rebirths+'</b><div class="msg" style="word-break:normal">Each rebirth gives <b>+100% income</b> and <b>+50% luck</b> for good, and 100 × your rebirth number in credits. It resets your points, upgrades (except Auto-Roll) and card collection. You keep credits, avatars, collections and achievements.</div>'+
 '<div class="msg" style="word-break:normal">Now: income x'+(1+S.rebirths)+', luck bonus x'+(1+S.rebirths*.5)+' → next: income x'+(2+S.rebirths)+', luck bonus x'+(1.5+S.rebirths*.5)+'</div>'+
-'<div class="msg" id="rbprog" style="word-break:normal">Need '+fmt(c)+' points ('+(can?'ready!':fmt(Math.max(0,c-S.coins))+' to go')+')</div><div class="row"><button id="rbbtn" '+(can?'':'disabled')+' style="background:#7a1fd1;font-weight:700">'+(S.rbSure?'Tap again to confirm':'Rebirth')+'</button></div></div>';
+'<div class="msg" id="rbprog" style="word-break:normal">Need '+fmt(c)+' points ('+(can?'ready!':fmt(Math.max(0,c-S.coins))+' to go')+')</div><div class="row"><button id="rbbtn" '+(can?'':'disabled')+' style="background:#7a1fd1;font-weight:700">'+(S.rbSure?'Tap again to confirm':'Rebirth +1')+'</button><button id="rbmax" '+(can?'':'disabled')+' style="background:#a31fd1;font-weight:700">'+(S.rbSure===2?'Tap again to confirm':'Max +'+Math.max(1,G.rebirthCount(S)))+'</button></div></div>';
 h+='<h2>Daily bonus</h2><div class="box"><b>Streak: '+S.daily.streak+' day'+(S.daily.streak===1?'':'s')+'</b><div class="msg" style="word-break:normal">Come back every day: +20 credits per streak day, up to 200.</div><div class="row"><button id="dbtn" '+(avail?'':'disabled')+'>'+(avail?'Claim +'+rew+' credits':'Come back tomorrow')+'</button></div></div>';
 h+='<h2>Daily quests</h2>'+todaysQuests().map(q=>{const p=Math.min(q.n,S.q.prog[q.k]||0),done=p>=q.n,cl=S.q.claimed[q.id];
 return '<div class="up"><div><b>'+q.t+'</b><small>'+p+' / '+q.n+' · +'+q.r+' credits</small></div><button data-q="'+q.id+'" '+(done&&!cl?'':'disabled')+'>'+(cl?'Done':done?'Claim':'…')+'</button></div>'}).join('');
@@ -546,7 +546,7 @@ const done=ACH.filter(a=>a.ok(S));
 h+='<h2>Achievements ('+done.length+'/'+ACH.length+')</h2>'+ACH.slice().sort((a,b)=>((b.ok(S)&&S.ach[b.id]!==2)-(a.ok(S)&&S.ach[a.id]!==2))||((a.ok(S)&&S.ach[a.id]===2)-(b.ok(S)&&S.ach[b.id]===2))).map(a=>{const ok=a.ok(S),cl=S.ach[a.id]===2;
 return '<div class="up" style="'+(ok?'':'opacity:.55')+'"><div><b>'+(cl?'✅ ':ok?'🎁 ':'🔒 ')+a.n+'</b><small>'+a.d+' · +'+fmt(a.r)+' credits</small></div><button data-a="'+a.id+'" '+(ok&&!cl?'':'disabled')+'>'+(cl?'Done':ok?'Claim':'Locked')+'</button></div>'}).join('');
 const g=$('goals');g.innerHTML=h;
-$('rbbtn').onclick=()=>{if(!S.rbSure){S.rbSure=1;renderGoals(true);setTimeout(()=>{S.rbSure=0;if(curPage==='goals')renderGoals(true)},4000);return}S.rbSure=0;doRebirth()};
+const rbGo=(m)=>{if(S.rbSure!==m){S.rbSure=m;renderGoals(true);setTimeout(()=>{S.rbSure=0;if(curPage==='goals')renderGoals(true)},4000);return}S.rbSure=0;doRebirth(m===2)};$('rbbtn').onclick=()=>rbGo(1);$('rbmax').onclick=()=>rbGo(2);
 $('dbtn').onclick=async()=>{const j=await act('daily');if(!j.error)SFX.buy();render();renderGoals(true)};
 g.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const j=await act('quest/claim',{id:b.dataset.q});if(!j.error)SFX.buy();render();renderGoals(true)});
 g.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const j=await act('ach/claim',{id:b.dataset.a});if(!j.error)SFX.buy();render();renderGoals(true)})}
@@ -602,7 +602,7 @@ $('fx').onclick=closeFx;
 let lastTick=Date.now(),tickN=0,pinging=false;
 setInterval(async()=>{const now=Date.now(),dt=Math.min(5,(now-lastTick)/1000);lastTick=now;
 if(!TOKEN||document.hidden)return;const inc=income();
-if(inc){S.coins+=inc*dt;S.ips=inc;$('coins').textContent=fmt(S.coins);if(curPage==='goals'&&$('rbprog')){const c=rbCost();$('rbprog').textContent='Need '+fmt(c)+' points ('+(S.coins>=c?'ready!':fmt(c-S.coins)+' to go')+')';$('rbbtn').disabled=S.coins<c}$('ips').textContent='+'+fmt(inc)}
+if(inc){S.coins+=inc*dt;S.ips=inc;$('coins').textContent=fmt(S.coins);if(curPage==='goals'&&$('rbprog')){const c=rbCost();$('rbprog').textContent='Need '+fmt(c)+' points ('+(S.coins>=c?'ready!':fmt(c-S.coins)+' to go')+')';$('rbbtn').disabled=S.coins<c;if($('rbmax'))$('rbmax').disabled=S.coins<c}$('ips').textContent='+'+fmt(inc)}
 if(tickN%5===0)updBadge();renderBiome();if(tickN%5===0)renderPotions();
 if(++tickN%5===0&&!busy&&!pinging){pinging=true;try{const j=await api('ping',{});if(!busy&&j.ver>=VER){S=j.state;VER=j.ver;setTheme(S.theme);render()}}catch(e){}pinging=false}},1000);
 $('roll').onclick=roll;

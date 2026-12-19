@@ -274,8 +274,10 @@ G.equipAvatar=function(S,id){if(!S.avatars.includes(id))return {error:'Not owned
 G.buyPotion=function(S,id){const p=G.POTIONS.find(x=>x.id===id);if(!p)return {error:'Unknown potion'};
 if(!isCreator(S)){if(S.credits<p.cost)return {error:'Not enough credits'};S.credits-=p.cost}
 const now=G.nowFn(),cur=Math.max(now,S.pot[id]||0);S.pot[id]=Math.min(cur+p.dur*1000,now+3.6e6);return {ok:true}};
-G.rebirth=function(S){const c=G.rbCost(S);if(S.coins<c)return {error:'Not enough points'};
-S.rebirths++;S.coins=0;S.found={};S.lv.luck=0;S.lv.speed=0;S.lv.bonus=0;S.credits+=100*S.rebirths;G.trackHi(S);return {ok:true}};
+G.rebirthCount=S=>{let c=S.coins,r=S.rebirths,n=0;while(n<1000&&c>=5e8*Math.pow(20,r)){c-=5e8*Math.pow(20,r);r++;n++}return n};
+G.rebirth=function(S,max){const k=G.rebirthCount(S);if(k<1)return {error:'Not enough points'};const n=max?k:1;
+for(let i=0;i<n;i++){S.rebirths++;S.credits+=100*S.rebirths}
+S.coins=0;S.found={};S.lv.luck=0;S.lv.speed=0;S.lv.bonus=0;G.trackHi(S);return {ok:true,n}};
 G.daily=function(S,now){const t=dayStr(now);if(S.daily.last===t)return {error:'Come back tomorrow'};
 S.daily.streak=S.daily.last===dayStr(now-864e5)?S.daily.streak+1:1;S.daily.last=t;S.credits+=20*Math.min(S.daily.streak,10);return {ok:true}};
 G.claimQuest=function(S,id,now){G.ensureDay(S,now);const q=G.todaysQuests(now).find(x=>x.id===id);
