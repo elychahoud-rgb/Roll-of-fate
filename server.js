@@ -2,6 +2,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const G = require('./game.js');
+G.rnd = () => crypto.randomInt(0, 281474976710655) / 281474976710655;
 
 const PORT = process.env.PORT || 3000;
 // Set DATA_DIR to a Railway Volume mount (for example /data) so accounts survive redeploys.
@@ -9,10 +11,14 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const PAGE = path.join(__dirname, 'index.html');
+const GAME = path.join(__dirname, 'game.js');
 
-let db = { users: {}, sessions: {}, trades: {}, nextTrade: 1 };
+let db = { users: {}, sessions: {}, trades: {}, nextTrade: 1, codes: {}, giftKey: '' };
 try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch (e) {}
-let dirty = false;
+if (!db.giftKey) { db.giftKey = crypto.randomBytes(24).toString('hex'); }
+const GIFT_KEY = process.env.GIFT_KEY || db.giftKey;
+for (const u of Object.values(db.users)) { u.state = G.norm(u.state); G.trackHi(u.state); u.acc = Date.now(); }
+let dirty = true;
 function flush() {
   if (!dirty) return;
   dirty = false;
@@ -50,6 +56,7 @@ function tooMany(ip) {
   bad.set(ip, a);
   return a.length >= 10;
 }
+const regs = new Map();
 const noteFail = ip => bad.set(ip, [...(bad.get(ip) || []), Date.now()]);
 
 function newSession(u) {
@@ -70,38 +77,7 @@ const RANKS = ['', 'admin', 'headadmin', 'owner', 'creator'];
 const ITEM_RE = /^([a-z]{2,12}\.)?\d-[^|*]{1,30}(\*[a-z]{3,10})?$/;
 const THEME_RE = /^[a-z]{2,12}$/;
 const isCount = n => Number.isInteger(n) && n >= 0 && n <= 1e12;
-function cleanState(s) {
-  if (!s || typeof s !== 'object') return null;
-  const num = v => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : 0);
-  const out = { coins: num(s.coins), credits: Math.floor(num(s.credits)), rolls: Math.floor(num(s.rolls)), lv: {}, found: {}, used: {}, rank: RANKS.includes(s.rank) ? s.rank : '' };
-  for (const k of ['luck', 'speed', 'bonus', 'auto']) out.lv[k] = Math.floor(num((s.lv || {})[k]));
-  let n = 0;
-  for (const [k, v] of Object.entries(s.found || {})) {
-    if (n++ > 3000) break;
-    if (ITEM_RE.test(k) && isCount(v) && v > 0) out.found[k] = v;
-  }
-  out.theme = THEME_RE.test(s.theme) ? s.theme : 'classic';
-  out.avatar = THEME_RE.test(s.avatar) ? s.avatar : 'rookie';
-  out.avatars = (Array.isArray(s.avatars) ? s.avatars : []).filter(x => typeof x === 'string' && THEME_RE.test(x)).slice(0, 30);
-  out.themes = (Array.isArray(s.themes) ? s.themes : []).filter(x => typeof x === 'string' && THEME_RE.test(x)).slice(0, 20);
-  out.rebirths = Math.min(1e6, Math.floor(num(s.rebirths)));
-  out.ips = Math.min(1e30, num(s.ips));
-  const hi = s.hi || {};
-  out.hi = { tier: Number.isInteger(hi.tier) && hi.tier >= -1 && hi.tier <= 7 ? hi.tier : -1, mut: Math.min(20000, Math.floor(num(hi.mut))), ips: Math.min(1e30, num(hi.ips)) };
-  out.ach = {}; n = 0;
-  for (const [k, v] of Object.entries(s.ach || {})) { if (n++ > 80) break; if (/^[a-z0-9_]{2,24}$/.test(k) && (v === 1 || v === 2)) out.ach[k] = v; }
-  const dl = s.daily || {};
-  out.daily = { last: /^\d{4}-\d{2}-\d{2}$/.test(dl.last) ? dl.last : '', streak: Math.min(1e5, Math.floor(num(dl.streak))) };
-  const q = s.q || {};
-  out.q = { day: /^\d{4}-\d{2}-\d{2}$/.test(q.day) ? q.day : '', prog: {}, claimed: {} };
-  n = 0;
-  for (const [k, v] of Object.entries(q.prog || {})) { if (n++ > 10) break; if (/^[a-z0-9_]{2,24}$/.test(k)) out.q.prog[k] = Math.min(1e9, Math.floor(num(v))); }
-  n = 0;
-  for (const k of Object.keys(q.claimed || {})) { if (n++ > 10) break; if (/^[a-z0-9_]{2,24}$/.test(k)) out.q.claimed[k] = 1; }
-  n = 0;
-  for (const k of Object.keys(s.used || {})) { if (n++ > 500) break; if (/^[0-9a-f]{12}$/.test(k)) out.used[k] = 1; }
-  return out;
-}
+const cleanState = s => (s && typeof s === 'object' ? G.norm(s) : null);
 function cleanSide(side) {
   const items = {}; let n = 0;
   for (const [k, v] of Object.entries((side && side.items) || {})) {
@@ -137,6 +113,103 @@ function meView(k, u) {
   return { user: u.name, ver: u.ver, state: u.state, av, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
 }
 
+// ---- game actions (the server is the only place game state changes)
+const hashHex = t => crypto.createHash('sha256').update(t).digest('hex');
+const RANK_HASH = {
+  admin: '2420fcb50911b7c2c5115c77dc8cc3a63e80bd8c87eba7118edcd2fda0a884cd',
+  headadmin: '959b1c4764333ffe11106e2af5f1fbbf57646dcfdf09c46e53573ededef268f2',
+  owner: '10f0e72ba9c426bf325f18754b7b4e345802b2deb75136e93044b46d8a07c870',
+  creator: '5efe3cfdf69a7121da173bcdbe44671cfcba00aab0db0e87b682e3f8d3ecbb7d'
+};
+const b64e = s => Buffer.from(s).toString('base64url');
+const sign = p => crypto.createHmac('sha256', GIFT_KEY).update(p).digest('hex').slice(0, 16);
+const makeGift = (type, val) => { const p = type + '|' + val + '|' + crypto.randomBytes(6).toString('hex'); return 'RG-' + b64e(p) + '.' + sign(p); };
+function accrue(u, now) {
+  const S = u.state, dt = Math.min(12, Math.max(0, (now - (u.acc || now)) / 1000));
+  u.acc = now;
+  const inc = G.income(S); S.coins += inc * dt; G.trackHi(S);
+}
+const ACTIONS = {
+  ping: (S, b, c) => ({ ok: true }),
+  roll: (S, b, c) => {
+    const min = G.delay(S) * 0.5;
+    if (c.u.lastRoll && c.now - c.u.lastRoll < min) return { error: 'Too fast' };
+    c.u.lastRoll = c.now;
+    const r = G.roll(S, c.now); return { ok: true, result: r };
+  },
+  upgrade: (S, b) => G.upgrade(S, String(b.id)),
+  'theme/unlock': (S, b) => G.unlockTheme(S, String(b.id)),
+  'theme/set': (S, b) => G.setTheme(S, String(b.id)),
+  'avatar/buy': (S, b) => G.buyAvatar(S, String(b.id)),
+  'avatar/equip': (S, b) => G.equipAvatar(S, String(b.id)),
+  rebirth: S => G.rebirth(S),
+  daily: (S, b, c) => G.daily(S, c.now),
+  'quest/claim': (S, b, c) => G.claimQuest(S, String(b.id), c.now),
+  'ach/claim': (S, b) => G.claimAch(S, String(b.id)),
+  reset: (S, b, c) => { c.u.state = G.fresh(); return { ok: true }; },
+  redeem: (S, b, c) => {
+    const raw = String(b.code || '').trim();
+    const bad = { error: 'Invalid code.' };
+    if (!raw.startsWith('RG-') || !raw.includes('.')) return bad;
+    const [bb, sg] = raw.slice(3).split('.');
+    let p; try { p = Buffer.from(bb, 'base64url').toString(); } catch (e) { return bad; }
+    const want = sign(p);
+    if (!sg || sg.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sg), Buffer.from(want))) return bad;
+    const [type, val, nc] = p.split('|');
+    if (db.codes[nc]) return { error: 'That code was already used.' };
+    if (type === 'c') { const n = Math.floor(+val); if (!(n > 0 && n < 1e12)) return bad; S.credits += n; db.codes[nc] = c.u.name; return { ok: true, msg: 'Got ' + n.toLocaleString() + ' credits!' }; }
+    if (type === 'r' && G.RANKS[val] && val !== 'creator') { S.rank = val; db.codes[nc] = c.u.name; return { ok: true, msg: 'You are now ' + G.RANKS[val].n + '!' }; }
+    return bad;
+  },
+  'staff/login': (S, b, c) => {
+    if (tooMany('s' + c.ip)) return { error: 'Too many attempts. Try later.' };
+    const h = hashHex(String(b.code || '').trim());
+    const k = Object.keys(RANK_HASH).find(x => RANK_HASH[x] === h);
+    if (!k) { noteFail('s' + c.ip); return { error: 'Wrong code' }; }
+    S.rank = k; return { ok: true };
+  },
+  'staff/logout': S => { S.rank = ''; return { ok: true }; },
+  'staff/points': (S, b) => {
+    const r = G.RANKS[S.rank]; if (!r) return { error: 'Not staff' };
+    const n = Math.floor(+b.amount); if (!(n > 0)) return { error: 'Enter an amount.' };
+    if (r.cap === Infinity) { S.coins += n; return { ok: true, msg: 'Added ' + n.toLocaleString() + '.' }; }
+    if (S.coins >= r.cap) return { error: 'You are already at your limit.' };
+    const add = Math.min(n, r.cap - S.coins); S.coins += add; return { ok: true, msg: 'Added ' + Math.floor(add).toLocaleString() + (add < n ? ' (limit reached).' : '.') };
+  },
+  'staff/gift': (S, b) => {
+    if (!G.RANKS[S.rank]) return { error: 'Not staff' };
+    if (b.type === 'r') {
+      if (S.rank !== 'creator') return { error: 'Only the creator can give ranks.' };
+      if (!G.RANKS[b.val] || b.val === 'creator') return { error: 'Bad rank' };
+      return { ok: true, code: makeGift('r', b.val) };
+    }
+    const n = Math.floor(+b.val); if (!(n > 0)) return { error: 'Enter an amount.' };
+    if (S.rank !== 'creator' && n > G.GIFT_CAP) return { error: 'Your limit is ' + G.GIFT_CAP.toLocaleString() + ' credits per gift code.' };
+    if (n > 1e12) return { error: 'Too big' };
+    return { ok: true, code: makeGift('c', n) };
+  },
+  'staff/self': (S, b) => {
+    if (S.rank !== 'creator') return { error: 'Creator only' };
+    const n = Math.floor(+b.amount); if (!(n > 0 && n < 1e12)) return { error: 'Enter an amount.' };
+    S.credits += n; return { ok: true };
+  },
+  'staff/item': (S, b) => {
+    if (!G.RANKS[S.rank]) return { error: 'Not staff' };
+    const k = String(b.key || ''); if (!G.ODDS[k]) return { error: 'Unknown item' };
+    S.found[k] = (S.found[k] || 0) + 1; G.trackHi(S);
+    return { ok: true };
+  }
+};
+function runAction(route, body, k, u, ip, res) {
+  const now = Date.now(), c = { u, now, ip };
+  accrue(u, now);
+  const r = ACTIONS[route](u.state, body || {}, c);
+  if (r.error) return fail(res, 400, r.error);
+  u.state = G.norm(u.state); G.trackHi(u.state);
+  u.ver++; persist();
+  return send(res, 200, Object.assign({}, r, { state: u.state, ver: u.ver, now }));
+}
+
 // ---- API
 async function api(req, res, route) {
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -145,13 +218,14 @@ async function api(req, res, route) {
 
   if (route === 'register') {
     if (tooMany(ip)) return fail(res, 429, 'Too many attempts. Try again later.');
+    { const now = Date.now(), a = (regs.get(ip) || []).filter(t => now - t < 3600000); regs.set(ip, a); if (a.length >= 5) return fail(res, 429, 'Too many new accounts from your network. Try later.'); a.push(now); }
     const name = String(body.user || ''), pw = String(body.pass || '');
     if (!NAME_RE.test(name)) return fail(res, 400, 'Username: 3-16 letters, numbers or _');
     if (pw.length < 6 || pw.length > 64) return fail(res, 400, 'Password must be 6-64 characters');
     if (db.users[key(name)]) { noteFail(ip); return fail(res, 409, 'That username is taken'); }
     if (Object.keys(db.users).length >= 5000) return fail(res, 503, 'Server is full');
     const salt = crypto.randomBytes(16).toString('hex');
-    db.users[key(name)] = { name, salt, hash: hashPw(pw, salt).toString('hex'), state: cleanState(body.state) || cleanState({}), ver: 0, friends: [], incoming: [], outgoing: [] };
+    db.users[key(name)] = { name, salt, hash: hashPw(pw, salt).toString('hex'), state: (() => { const st = G.fresh(); const p = (Array.isArray(body.themes) ? body.themes : []).filter((t, i, a) => G.THEMES[t] && a.indexOf(t) === i).slice(0, 11); if (p.length) { st.themes = p; st.theme = p[0]; } return st; })(), acc: Date.now(), ver: 0, friends: [], incoming: [], outgoing: [] };
     persist();
     return send(res, 200, { token: newSession(key(name)) });
   }
@@ -170,6 +244,7 @@ async function api(req, res, route) {
 
   if (route === 'logout') { delete db.sessions[(req.headers.authorization || '').slice(7)]; persist(); return send(res, 200, { ok: true }); }
   if (route === 'me') return send(res, 200, meView(k, u));
+  if (Object.prototype.hasOwnProperty.call(ACTIONS, route)) return runAction(route, body, k, u, ip, res);
   if (route === 'leaderboard') {
     const all = Object.values(db.users).filter(x => x.state).map(x => ({ name: x.name, av: x.state.avatar || 'rookie', s: x.state }));
     const rareKey = s => (s.hi && s.hi.tier >= 0 ? (s.hi.tier + 1) * 1e6 + (s.hi.mut || 0) : 0);
@@ -183,13 +258,6 @@ async function api(req, res, route) {
     }
     return send(res, 200, out);
   }
-  if (route === 'state') {
-    if (body.ver !== u.ver) return fail(res, 409, 'Out of date');
-    const s = cleanState(body.state); if (!s) return fail(res, 400, 'Bad state');
-    u.state = s; persist();
-    return send(res, 200, { ok: true, ver: u.ver });
-  }
-
   if (route === 'friend/request') {
     const tk = key(body.user), t = db.users[tk];
     if (!t) return fail(res, 404, 'No player with that username');
@@ -254,7 +322,7 @@ async function api(req, res, route) {
 http.createServer((req, res) => {
   const p = new URL(req.url, 'http://x').pathname;
   if (p === '/healthz') { res.writeHead(200); return res.end('ok'); }
-  if (p.startsWith('/api/')) return api(req, res, p.slice(5)).catch(() => fail(res, 500, 'Server error'));
+  if (p.startsWith('/api/')) return api(req, res, p.slice(5)).catch(e => { console.error(e); fail(res, 500, 'Server error'); });
   if (p === '/' || p === '/index.html') {
     return fs.readFile(PAGE, (err, data) => {
       if (err) { res.writeHead(500); return res.end('Error'); }
@@ -262,5 +330,6 @@ http.createServer((req, res) => {
       res.end(data);
     });
   }
+  if (p === '/game.js') return fs.readFile(GAME, (err, data) => { if (err) { res.writeHead(500); return res.end('Error'); } res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(data); });
   res.writeHead(404); res.end('Not found');
 }).listen(PORT, () => console.log('Roll of Fate on port ' + PORT));

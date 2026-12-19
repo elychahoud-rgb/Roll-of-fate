@@ -1,0 +1,259 @@
+// Shared game rules. Runs on the server (authoritative) and in the browser (display only).
+(function(root){
+const G={};
+G.rnd=Math.random;
+G.TB=[
+{n:'Common',w:5000,c:'#9aa0b8',v:1},{n:'Uncommon',w:2500,c:'#5ee08a',v:3},{n:'Rare',w:1000,c:'#4aa8ff',v:10},
+{n:'Epic',w:200,c:'#b36bff',v:50},{n:'Legendary',w:40,c:'#ffb02e',v:300},{n:'Mythic',w:5,c:'#ff4d6d',v:2500},{n:'Divine',w:1,c:'#ffffff',v:25000},{n:'Secret',w:0,c:'#00ffd5',v:250000}];
+const TB=G.TB;
+// Each theme lists 8 tiers (Common to Secret) of [emoji, name, optional position]. Names must be 30 characters or less and must not contain "|".
+const THEMES={
+classic:{n:'Classic',e:'🎲',items:[
+[['🪨','Pebble'],['🍂','Dry Leaf'],['🥄','Old Spoon'],['🧦','Lost Sock']],
+[['🍀','Clover'],['🐚','Seashell'],['🔑','Rusty Key'],['🪶','Feather']],
+[['💎','Sapphire'],['🦊','Fox Spirit'],['🗡️','Hero Blade']],
+[['🐉','Baby Dragon'],['🔮','Oracle Orb'],['👑','Lost Crown']],
+[['🌋','Magma Heart'],['🦄','Unicorn'],['⚡','Storm Core']],
+[['🌌','Galaxy Shard'],['☄️','Comet Soul']],
+[['✨','The Origin']],
+[['🕳️','The Void']]]},
+football:{n:'Football Cards',e:'⚽',items:[
+[['🧤','Bobby Fumbleton','GK'],['🦵','Ted Trippington','CB'],['🐢','Slow Sam Pellett','LB'],['🪑','Gary Benchwood','CM']],
+[['🏃','Ivo Brandt','RW'],['🧤','Piotr Nowacki','GK'],['🛡️','Dario Kessler','CB']],
+[['⚽','Tomas Reinholt','ST'],['🧠','Joao Almeida Prado','CM'],['🧱','Felix Okonkwo-Reed','CB']],
+[['🎯','Mateo Cordero','CAM'],['🥇','Idris Kamara','ST'],['🛡️','Viktor Haldane','CB']],
+[['🌟','Andre Beaumont','LW'],['🏆','Hugo Salvatierra','CAM']],
+[['🔥','Ruben Castellanos','ST'],['🪄','Luka Brandvold','CM']],
+[['🐐','The Magician','RW'],['🚀','The Titan','ST']],
+[['👁️','The Phantom Ten','CAM']]]},
+basketball:{n:'Basketball Cards',e:'🏀',items:[
+[['🏀','Dribble Dan Foulkes','PG'],['🥅','Brick Barry Rimmer','SG'],['👟','Slippy Joe Tanner','SF'],['🪑','Benny Pine','C']],
+[['🏃','Marcus Delacroix','SG'],['🧤','Owen Fitzgerald','PF'],['📋','Yuri Petrenko','C']],
+[['🎯','Terrence Walloway','SG'],['🦘','Jamal Okafor-Bell','SF'],['🧱','Dmitri Volkanov','C']],
+[['⭐','Cairo Washington-Lee','PG'],['👑','Isaiah Montrose','SF'],['🔒','Anton Rask','PF']],
+[['🏆','Darius Kingsley','SG'],['💎','Zeke Lamarr','PG']],
+[['🔥','Tobias Wren','PF'],['🎩','Milo Calderwood','PG']],
+[['🌙','The Midnight Legend','SG'],['🌊','The Splash Prophet','PG']],
+[['👽','The Cosmic Giant','C']]]},
+baseball:{n:'Baseball Cards',e:'⚾',items:[
+[['🧢','Clumsy Carl Mudge','LF'],['🧤','Butterfingers Bud','3B'],['⚾','Wild Willy Pitch','P'],['🪵','Splinter Stan','C']],
+[['🏃','Hector Villanueva','CF'],['💪','Nolan Brightwater','P'],['📋','Sven Aldrich','2B']],
+[['💥','Rocco Delvecchio','1B'],['🎯','Elias Thornquist','P'],['🧤','Kenji Morioka','SS']],
+[['⭐','Abel Quintana','C'],['🔥','Gus Hollander','P'],['🏟️','Tyrell Banks','RF']],
+[['🏆','Wade Calloway','CF'],['👑','Bruno Maldonado','1B']],
+[['☄️','Cyrus Vandermeer','P'],['🌠','Lars Oyelaran','LF']],
+[['🐐','The Immortal Slugger','RF'],['⚡','The Unhittable','P']],
+[['🌌','The Ghost Batter','DH']]]},
+cars:{n:'Cars',e:'🏎️',items:[
+[['🛒','Rusty Shopping Cart'],['🚲','Wobbly Bicycle'],['🚗','Smoking Old Banger'],['🛞','Flat Tire Wreck']],
+[['🚙','Family Hatchback'],['🚐','Old Camper Van'],['🛻','Farm Pickup']],
+[['🚕','Tuned Sport Coupe'],['🏁','Rally Hero'],['🚘','Muscle Car']],
+[['🏎️','Entry Supercar'],['⚡','Electric Roadster'],['🚓','Vintage Classic']],
+[['🔥','Track Hypercar'],['🏆','Le Mans Racer']],
+[['🚀','Open-Wheel Prototype'],['🌌','Concept From The Future']],
+[['🏁','The Grand Prix Phantom'],['🐂','The Thunder Bull Hypercar']],
+[['🛸','The Warp Drive Racer']]]},
+bikes:{n:'Motorbikes',e:'🏍️',items:[
+[['🛵','Rusty Moped'],['🛴','Flat Tire Scooter'],['🚲','Squeaky Pedal Bike'],['🏍️','Stalled Dirt Bike']],
+[['🏍️','Commuter Bike'],['📦','Delivery Scooter'],['☕','Cafe Racer Wreck']],
+[['🛣️','Street Bike'],['🏜️','Dirt Jumper'],['🌅','Highway Cruiser']],
+[['💨','Sport Bike'],['⚡','Superbike'],['🧭','Adventure Tourer']],
+[['🏁','Track Racer'],['🔧','Custom Chopper']],
+[['🚀','Prototype Racer'],['🔋','Electric Rocket']],
+[['🌑','The Midnight Racer'],['🌩️','The Lightning Superbike']],
+[['👻','The Phantom Rider']]]},
+space:{n:'Space',e:'🚀',items:[
+[['🔩','Rusty Bolt'],['📡','Broken Antenna'],['🛰️','Dented Satellite'],['🌫️','Space Dust']],
+[['🌑','Moon Rock'],['🌦️','Weather Satellite'],['🛸','Space Probe']],
+[['🤖','Mars Rover'],['🏗️','Station Module'],['☄️','Comet']],
+[['🚀','Heavy Rocket'],['🔭','Telescope Array'],['🔴','Red Planet Colony']],
+[['🪐','Gas Giant'],['🕳️','Black Hole']],
+[['💫','Neutron Star'],['🌌','Galaxy Core']],
+[['💥','The Big Bang'],['♾️','The Infinite Universe']],
+[['🕳️','The Forbidden Star']]]},
+animals:{n:'Animals',e:'🐾',items:[
+[['🐦','Street Pigeon'],['🐀','Stray Rat'],['🐌','Garden Snail'],['🐸','Muddy Frog']],
+[['🐈','House Cat'],['🦊','Red Fox'],['🦉','Night Owl']],
+[['🐺','Grey Wolf'],['🦅','Eagle'],['🐬','Dolphin']],
+[['🐅','Tiger'],['🐻‍❄️','Polar Bear'],['🦈','Hunting Shark']],
+[['🦁','Golden Lion'],['🐆','Snow Leopard']],
+[['🔥','Phoenix'],['🐙','The Kraken']],
+[['🌙','The Moon Wolf'],['☀️','The Sun Eagle']],
+[['🐲','The Ancient One']]]},
+fantasy:{n:'Fantasy',e:'🐉',items:[
+[['🧪','Goblin Scrap'],['🪄','Broken Wand'],['🟢','Slime Puddle'],['📜','Soggy Scroll']],
+[['🧙','Apprentice Mage'],['🏹','Elf Archer'],['⛏️','Dwarf Miner']],
+[['🛡️','Knight'],['🧙‍♂️','Wizard'],['🦄','Unicorn']],
+[['🦅','Griffin'],['🥚','Dragon Egg'],['🗡️','Enchanted Sword']],
+[['🐉','Dragon'],['🔮','Archmage']],
+[['🔥','Elder Dragon'],['⛈️','Titan of Storms']],
+[['🌳','The World Tree'],['👑','The Dragon God']],
+[['🔱','The Creator Spirit']]]},
+gaming:{n:'Gaming',e:'🎮',items:[
+[['🎮','Cracked Controller'],['🔋','Dead Battery'],['💾','Dusty Cartridge'],['🧵','Tangled Cable']],
+[['🪙','Arcade Token'],['📟','Handheld Console'],['🎧','Headset']],
+[['⌨️','Gaming Keyboard'],['📺','Retro Console'],['🕹️','Joystick']],
+[['🖥️','Gaming PC'],['🥽','VR Headset'],['🏆','Tournament Trophy']],
+[['👕','Pro Player Jersey'],['🥇','Golden Controller']],
+[['⏱️','Speedrun World Record'],['🧪','Prototype Console']],
+[['👾','The Final Boss'],['💾','The Legendary Save File']],
+[['🧿','The Glitch In The Matrix']]]},
+music:{n:'Music',e:'🎸',items:[
+[['🎸','Broken Guitar String'],['🎺','Out Of Tune Kazoo'],['📀','Cracked Record'],['🎧','Tangled Earbuds']],
+[['🎵','Harmonica'],['🥁','Tambourine'],['🎤','Street Busker']],
+[['🎸','Electric Guitar'],['🥁','Drum Kit'],['🎹','Synth']],
+[['🎙️','Studio Mic'],['💿','Vinyl Collection'],['🎪','Festival Stage']],
+[['💿','Platinum Record'],['🎹','Golden Piano']],
+[['🌍','World Tour'],['🏛️','Symphony Hall']],
+[['🎼','The Perfect Song'],['🎤','The Legendary Voice']],
+[['🎶','The Song Of Creation']]]}
+};
+G.THEMES=THEMES;
+const THEME_COST=G.THEME_COST=1000;
+const KT=G.KT=(th,ti,name)=>th==='classic'?ti+'-'+name:th+'.'+ti+'-'+name;
+const NR=G.NR=[[2,8],[20,100],[500,5000],[30000,300000],[2e6,2e7],[1e8,5e8],[7e8,1e9],[5e11,5e11]];
+const sig=x=>{const e=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.round(x/e)*e};
+const ODDS=G.ODDS={};
+Object.entries(THEMES).forEach(([id,th])=>th.items.forEach((arr,ti)=>arr.forEach((it,j)=>{const lo=NR[ti][0],hi=NR[ti][1],m=arr.length;ODDS[KT(id,ti,it[1])]=sig(lo*Math.pow(hi/lo,m>1?j/(m-1):1))})));
+const BOOST_FROM=G.BOOST_FROM=500;
+G.rating=N=>Math.min(100,Math.round(40+59*Math.log10(N)/9));
+const UPS=G.UPS=[
+{id:'luck',name:'Luck',desc:'Luck level = luck multiplier (Lv 3 = x3)',base:15,mult:1.3,max:99},
+{id:'speed',name:'Roll Speed',desc:'Faster rolls',base:25,mult:1.8,max:8},
+{id:'bonus',name:'Coin Bonus',desc:'+25% coins per level',base:40,mult:1.7,max:20},
+{id:'auto',name:'Auto-Roll',desc:'Unlocks auto-roll',base:150,mult:1,max:1}
+];
+G.RANKS={admin:{n:'Admin',cap:5e6,c:'#4aa8ff'},headadmin:{n:'Head Admin',cap:5e7,c:'#b36bff'},owner:{n:'Owner',cap:1e8,c:'#ff4d6d'},creator:{n:'Creator',cap:Infinity,c:'#ffb02e'}};
+G.GIFT_CAP=500000;
+const AVATARS=[
+{id:'rookie',n:'Newcomer',e:'👤',p:0,r1:'#4b5170',gl:'#8890b8'},
+{id:'bronze',n:'Bronze Shield',e:'🛡️',p:100,r1:'linear-gradient(150deg,#f0b27a,#7a4a21)',gl:'#cd7f32',bg1:'#3a2a1c'},
+{id:'silver',n:'Silver Blade',e:'⚔️',p:500,r1:'linear-gradient(150deg,#ffffff,#8f99a8)',gl:'#cfd6e3',bg1:'#30384a'},
+{id:'gold',n:'Golden Crown',e:'👑',p:2500,r1:'linear-gradient(150deg,#fff0a0,#d49a12)',gl:'#ffd23f',bg1:'#4a3510',pulse:1},
+{id:'emerald',n:'Emerald Wolf',e:'🐺',p:10000,r1:'linear-gradient(150deg,#8dffc8,#0f8a5f)',gl:'#2bff9a',bg1:'#0f3a2c',pulse:1},
+{id:'sapphire',n:'Sapphire Eagle',e:'🦅',p:50000,r1:'linear-gradient(150deg,#9fd0ff,#1b46c9)',gl:'#4aa8ff',bg1:'#122453',pulse:1,spin:'conic-gradient(from 0deg,#4aa8ff,#fff,#1b46c9,#4aa8ff)'},
+{id:'ruby',n:'Ruby Dragon',e:'🐉',p:250000,r1:'linear-gradient(150deg,#ff9aa8,#a30f2d)',gl:'#ff3b5c',bg1:'#4a0f1c',pulse:1,spin:'conic-gradient(from 0deg,#ff3b5c,#ffb02e,#a30f2d,#ff3b5c)',orb:1},
+{id:'royal',n:'Royal Lion',e:'🦁',p:1000000,r1:'#2a1a50',gl:'#ffd23f',bg1:'#2c1a5c',pulse:1,spin:'conic-gradient(from 0deg,#ffd23f,#8a4dff,#ffd23f,#fff,#8a4dff,#ffd23f)',orb:1},
+{id:'diamond',n:'Diamond Elite',e:'💎',p:10000000,r1:'#101a30',gl:'#7fe8ff',bg1:'#0e2a4a',pulse:1,spin:'conic-gradient(from 0deg,#ff7bd5,#7fe8ff,#b8ff9a,#fff2b0,#ff7bd5)',orb:2},
+{id:'legend',n:'Cosmic Legend',e:'🌌',p:100000000,r1:'#05060d',gl:'#00ffd5',bg1:'#1a0f3c',pulse:1,spin:'conic-gradient(from 0deg,#00ffd5,#ff00c8,#4aa8ff,#fff,#00ffd5)',orb:2}
+];
+const AV=G.AV={};AVATARS.forEach(a=>AV[a.id]=a);G.AVATARS=AVATARS;
+G.MUTS=[
+{id:'cosmic',n:'Cosmic',i:'🌌',m:20000,cap:.02,c:'#b36bff'},{id:'rainbow',n:'Rainbow',i:'🌈',m:2000,cap:.05,c:'#ff7bd5'},
+{id:'diamond',n:'Diamond',i:'💎',m:200,cap:.1,c:'#7fe8ff'},{id:'golden',n:'Golden',i:'🌟',m:40,cap:.2,c:'#ffb02e'},{id:'shiny',n:'Shiny',i:'✨',m:8,cap:.3,c:'#ffe27a'}];
+const MUTS=G.MUTS,MUT=G.MUT={};MUTS.forEach(x=>MUT[x.id]=x);
+G.CR_DROP=[0,0,0,5,25,100,500,5000];G.MUT_DROP={shiny:2,golden:10,diamond:50,rainbow:250,cosmic:2500};
+G.QPOOL=[
+{id:'qr50',t:'Roll 50 times',k:'rolls',n:50,r:30},{id:'qr200',t:'Roll 200 times',k:'rolls',n:200,r:80},
+{id:'qrare5',t:'Pull 5 Rare or better',k:'rare',n:5,r:40},{id:'qepic1',t:'Pull an Epic or better',k:'epic',n:1,r:60},
+{id:'qepic3',t:'Pull 3 Epic or better',k:'epic',n:3,r:120},{id:'qmut1',t:'Get a mutation',k:'mut',n:1,r:50}];
+const QPOOL=G.QPOOL;
+const ACH=G.ACH=[
+{id:'roll1',n:'First Roll',d:'Roll once',r:10,ok:S=>S.rolls>=1},
+{id:'roll100',n:'Getting Started',d:'Roll 100 times',r:50,ok:S=>S.rolls>=100},
+{id:'roll1k',n:'Roll Addict',d:'Roll 1,000 times',r:200,ok:S=>S.rolls>=1000},
+{id:'roll10k',n:'Roll Machine',d:'Roll 10,000 times',r:1000,ok:S=>S.rolls>=10000},
+{id:'epic',n:'Purple Haze',d:'Pull an Epic',r:25,ok:S=>S.hi.tier>=3},
+{id:'leg',n:'Golden Touch',d:'Pull a Legendary',r:75,ok:S=>S.hi.tier>=4},
+{id:'myth',n:'Mythic Hunter',d:'Pull a Mythic',r:200,ok:S=>S.hi.tier>=5},
+{id:'div',n:'Divine Intervention',d:'Pull a Divine',r:500,ok:S=>S.hi.tier>=6},
+{id:'sec',n:'Secret Keeper',d:'Pull a Secret',r:5000,ok:S=>S.hi.tier>=7},
+{id:'mut1',n:'Mutant',d:'Get any mutation',r:50,ok:S=>S.hi.mut>=8},
+{id:'mutg',n:'Gold Rush',d:'Get a Golden mutation',r:150,ok:S=>S.hi.mut>=40},
+{id:'mutd',n:'Ice Cold',d:'Get a Diamond mutation',r:500,ok:S=>S.hi.mut>=200},
+{id:'mutr',n:'Over The Rainbow',d:'Get a Rainbow mutation',r:1500,ok:S=>S.hi.mut>=2000},
+{id:'mutc',n:'Cosmic Miracle',d:'Get a Cosmic mutation',r:10000,ok:S=>S.hi.mut>=20000},
+{id:'ips1m',n:'Millionaire',d:'Earn 1M points/sec',r:100,ok:S=>S.hi.ips>=1e6},
+{id:'ips1b',n:'Billionaire',d:'Earn 1B points/sec',r:500,ok:S=>S.hi.ips>=1e9},
+{id:'ips1t',n:'Trillionaire',d:'Earn 1T points/sec',r:2500,ok:S=>S.hi.ips>=1e12},
+{id:'ips1q',n:'Quadrillionaire',d:'Earn 1Qa points/sec',r:10000,ok:S=>S.hi.ips>=1e15},
+{id:'rb1',n:'Reborn',d:'Rebirth once',r:500,ok:S=>S.rebirths>=1},
+{id:'rb5',n:'Eternal',d:'Rebirth 5 times',r:3000,ok:S=>S.rebirths>=5},
+{id:'th3',n:'Collector',d:'Unlock 3 collections',r:100,ok:S=>S.themes.length>=3},
+{id:'th6',n:'Hoarder',d:'Unlock 6 collections',r:400,ok:S=>S.themes.length>=6}];
+
+G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}}});
+const num=(v,max)=>{v=Number(v);return Number.isFinite(v)&&v>0?Math.min(v,max||1e300):0};
+// Make any state object valid (used for old accounts too).
+G.norm=function(x){
+const f=G.fresh(),S=Object.assign(f,x&&typeof x==='object'?x:{});
+delete S.used;delete S.rbSure;
+S.coins=num(S.coins);S.credits=Math.floor(num(S.credits));S.rolls=Math.floor(num(S.rolls));S.ips=num(S.ips);S.rebirths=Math.floor(num(S.rebirths,1000));
+const lv={};for(const u of UPS)lv[u.id]=Math.floor(num(S.lv&&S.lv[u.id],u.max));S.lv=lv;
+const fd={};if(S.found&&typeof S.found==='object')for(const k of Object.keys(S.found)){const b=k.split('*');if(!ODDS[b[0]]||(b[1]&&!MUT[b[1]])||b.length>2)continue;const n=Math.floor(num(S.found[k],1e9));if(n)fd[k]=n}S.found=fd;
+if(!G.RANKS[S.rank])S.rank='';
+S.avatars=(Array.isArray(S.avatars)?S.avatars:[]).filter(a=>AV[a]);if(!S.avatars.includes('rookie'))S.avatars.unshift('rookie');if(!AV[S.avatar]||!S.avatars.includes(S.avatar))S.avatar='rookie';
+S.themes=(Array.isArray(S.themes)?S.themes:[]).filter((t,i,a)=>THEMES[t]&&a.indexOf(t)===i);if(!S.themes.length)S.themes=['classic'];if(!S.themes.includes(S.theme))S.theme=S.themes[0];
+const h=S.hi||{};S.hi={tier:Math.max(-1,Math.min(7,Math.floor(Number(h.tier)||-1))),mut:num(h.mut),ips:num(h.ips)};
+const a={};if(S.ach&&typeof S.ach==='object')for(const x of ACH)if(S.ach[x.id]===2)a[x.id]=2;S.ach=a;
+const d=S.daily||{};S.daily={last:typeof d.last==='string'?d.last.slice(0,10):'',streak:Math.floor(num(d.streak,1e5))};
+const q=S.q||{};const pr={},cl={};for(const k of ['rolls','rare','epic','mut'])pr[k]=Math.floor(num(q.prog&&q.prog[k],1e9));for(const x of QPOOL)if(q.claimed&&q.claimed[x.id])cl[x.id]=1;
+S.q={day:typeof q.day==='string'?q.day.slice(0,10):'',prog:pr,claimed:cl};
+return S};
+const isCreator=S=>S.rank==='creator';G.isCreator=isCreator;
+G.CREATOR_LUCK=1e6;
+G.luck=S=>isCreator(S)?G.CREATOR_LUCK:(1+S.lv.luck)*(1+S.rebirths*.5);
+G.cost=(S,u)=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
+G.delay=S=>Math.max(250,900-S.lv.speed*80);
+G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)/x.m);
+G.pickMut=S=>{let u=G.rnd();for(const x of MUTS){const p=G.mutP(S,x);if(u<p)return x;u-=p}return null};
+G.baseKey=k=>k.split('*')[0];
+G.oddsOfKey=k=>{const a=k.split('*'),n=ODDS[a[0]];return n?n*(a[1]&&MUT[a[1]]?MUT[a[1]].m:1):0};
+// Secret is a flat 1 in N for everybody. Luck never changes it.
+G.dist=function(S,themeId){const L=G.luck(S),th=THEMES[themeId];const rows=[];
+th.items.forEach((arr,ti)=>arr.forEach((it,j)=>rows.push({ti,j,it,N:ODDS[KT(themeId,ti,it[1])]})));
+const secret=rows.filter(r=>r.ti===7),boosted=rows.filter(r=>r.N>=BOOST_FROM&&r.ti<7),low=rows.filter(r=>r.N<BOOST_FROM);
+secret.forEach(r=>r.p=1/r.N);let bs=secret.reduce((a,r)=>a+r.p,0);
+const cap=.9/boosted.length;
+boosted.forEach(r=>{r.p=L>=G.CREATOR_LUCK?cap:Math.min(L/r.N,cap);bs+=r.p});
+const lw=low.reduce((a,r)=>a+1/r.N,0);low.forEach(r=>r.p=(1-bs)*(1/r.N)/lw);
+return rows};
+G.pick=function(S,themeId){const rows=G.dist(S,themeId);let u=G.rnd();
+const rare=rows.filter(r=>r.N>=BOOST_FROM).sort((a,b)=>b.N-a.N);
+for(const r of rare){if(u<r.p)return r;u-=r.p}
+const low=rows.filter(r=>r.N<BOOST_FROM);let x=G.rnd()*low.reduce((a,r)=>a+r.p,0);
+for(const r of low){x-=r.p;if(x<0)return r}return low[0]};
+G.bonusM=S=>1+S.lv.bonus*.25;
+G.incM=S=>G.bonusM(S)*(1+S.rebirths);
+G.income=S=>{let t=0;for(const k in S.found){const n=G.oddsOfKey(k);if(n)t+=n*S.found[k]}return t*G.incM(S)};
+G.rbCost=S=>5e8*Math.pow(20,S.rebirths);
+const dayStr=now=>new Date(now).toISOString().slice(0,10);G.dayStr=dayStr;
+G.ensureDay=(S,now)=>{if(S.q.day!==dayStr(now))S.q={day:dayStr(now),prog:{},claimed:{}}};
+G.todaysQuests=now=>{const n=Math.floor(now/864e5);return [0,2,4].map(o=>QPOOL[(n+o)%QPOOL.length])};
+G.claimable=(S,now)=>{let n=S.daily.last!==dayStr(now)?1:0;const q=S.q.day===dayStr(now)?S.q:{prog:{},claimed:{}};
+G.todaysQuests(now).forEach(x=>{if((q.prog[x.k]||0)>=x.n&&!q.claimed[x.id])n++});
+ACH.forEach(a=>{if(a.ok(S)&&S.ach[a.id]!==2)n++});return n};
+G.trackHi=S=>{S.ips=G.income(S);S.hi.ips=Math.max(S.hi.ips||0,S.ips)};
+const addProg=(S,k,now)=>{G.ensureDay(S,now);S.q.prog[k]=(S.q.prog[k]||0)+1};
+// ---- actions. Each returns {error} or {ok:true,...} and changes S in place.
+G.roll=function(S,now){
+const ti_th=S.theme,pk=G.pick(S,ti_th),ti=pk.ti,t=TB[ti],it=pk.it;
+const gain=Math.ceil(t.v*G.bonusM(S));S.coins+=gain;S.rolls++;
+const mu=G.pickMut(S),k=KT(ti_th,ti,it[1])+(mu?'*'+mu.id:'');
+const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
+S.hi.tier=Math.max(S.hi.tier,ti);if(mu)S.hi.mut=Math.max(S.hi.mut,mu.m);
+addProg(S,'rolls',now);if(ti>=2)addProg(S,'rare',now);if(ti>=3)addProg(S,'epic',now);if(mu)addProg(S,'mut',now);
+const drop=(G.CR_DROP[ti]||0)+(mu?G.MUT_DROP[mu.id]:0);S.credits+=drop;G.trackHi(S);
+return {ok:true,ti,j:pk.j,mu:mu?mu.id:null,isNew,gain,drop,odds:Math.round(1/pk.p),oddsE:Math.round(1/(pk.p*(mu?G.mutP(S,mu):1))),eff:pk.N*(mu?mu.m:1)}};
+G.upgrade=function(S,id){const u=UPS.find(x=>x.id===id);if(!u)return {error:'Unknown upgrade'};
+if(isCreator(S)){S.lv[id]++;return {ok:true}}
+if(S.lv[id]>=u.max)return {error:'Maxed'};const c=G.cost(S,u);
+if(S.coins>=c)S.coins-=c;else if(S.credits>=c)S.credits-=c;else return {error:'Not enough points'};
+S.lv[id]++;return {ok:true}};
+G.unlockTheme=function(S,id){if(!THEMES[id])return {error:'Unknown collection'};if(S.themes.includes(id))return {error:'Already unlocked'};
+if(!isCreator(S)){if(S.coins<THEME_COST)return {error:'You need '+THEME_COST.toLocaleString()+' points to unlock a new collection.'};S.coins-=THEME_COST}
+S.themes.push(id);S.theme=id;return {ok:true}};
+G.setTheme=function(S,id){if(!S.themes.includes(id))return {error:'Locked'};S.theme=id;return {ok:true}};
+G.buyAvatar=function(S,id){const a=AV[id];if(!a)return {error:'Unknown avatar'};
+if(!S.avatars.includes(id)){if(!isCreator(S)){if(S.credits<a.p)return {error:'Not enough credits'};S.credits-=a.p}S.avatars.push(id)}
+S.avatar=id;return {ok:true}};
+G.equipAvatar=function(S,id){if(!S.avatars.includes(id))return {error:'Not owned'};S.avatar=id;return {ok:true}};
+G.rebirth=function(S){const c=G.rbCost(S);if(S.coins<c)return {error:'Not enough points'};
+S.rebirths++;S.coins=0;S.found={};S.lv.luck=0;S.lv.speed=0;S.lv.bonus=0;S.credits+=100*S.rebirths;G.trackHi(S);return {ok:true}};
+G.daily=function(S,now){const t=dayStr(now);if(S.daily.last===t)return {error:'Come back tomorrow'};
+S.daily.streak=S.daily.last===dayStr(now-864e5)?S.daily.streak+1:1;S.daily.last=t;S.credits+=20*Math.min(S.daily.streak,10);return {ok:true}};
+G.claimQuest=function(S,id,now){G.ensureDay(S,now);const q=G.todaysQuests(now).find(x=>x.id===id);
+if(!q||S.q.claimed[id]||(S.q.prog[q.k]||0)<q.n)return {error:'Not ready'};S.q.claimed[id]=1;S.credits+=q.r;return {ok:true}};
+G.claimAch=function(S,id){const a=ACH.find(x=>x.id===id);if(!a||!a.ok(S)||S.ach[id]===2)return {error:'Not ready'};S.ach[id]=2;S.credits+=a.r;return {ok:true}};
+if(typeof module!=='undefined'&&module.exports)module.exports=G;else root.G=G;
+})(typeof window!=='undefined'?window:globalThis);
