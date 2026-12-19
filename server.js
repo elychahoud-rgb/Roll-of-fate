@@ -84,6 +84,20 @@ function cleanState(s) {
   out.avatar = THEME_RE.test(s.avatar) ? s.avatar : 'rookie';
   out.avatars = (Array.isArray(s.avatars) ? s.avatars : []).filter(x => typeof x === 'string' && THEME_RE.test(x)).slice(0, 30);
   out.themes = (Array.isArray(s.themes) ? s.themes : []).filter(x => typeof x === 'string' && THEME_RE.test(x)).slice(0, 20);
+  out.rebirths = Math.min(1e6, Math.floor(num(s.rebirths)));
+  out.ips = Math.min(1e30, num(s.ips));
+  const hi = s.hi || {};
+  out.hi = { tier: Number.isInteger(hi.tier) && hi.tier >= -1 && hi.tier <= 7 ? hi.tier : -1, mut: Math.min(20000, Math.floor(num(hi.mut))), ips: Math.min(1e30, num(hi.ips)) };
+  out.ach = {}; n = 0;
+  for (const [k, v] of Object.entries(s.ach || {})) { if (n++ > 80) break; if (/^[a-z0-9_]{2,24}$/.test(k) && (v === 1 || v === 2)) out.ach[k] = v; }
+  const dl = s.daily || {};
+  out.daily = { last: /^\d{4}-\d{2}-\d{2}$/.test(dl.last) ? dl.last : '', streak: Math.min(1e5, Math.floor(num(dl.streak))) };
+  const q = s.q || {};
+  out.q = { day: /^\d{4}-\d{2}-\d{2}$/.test(q.day) ? q.day : '', prog: {}, claimed: {} };
+  n = 0;
+  for (const [k, v] of Object.entries(q.prog || {})) { if (n++ > 10) break; if (/^[a-z0-9_]{2,24}$/.test(k)) out.q.prog[k] = Math.min(1e9, Math.floor(num(v))); }
+  n = 0;
+  for (const k of Object.keys(q.claimed || {})) { if (n++ > 10) break; if (/^[a-z0-9_]{2,24}$/.test(k)) out.q.claimed[k] = 1; }
   n = 0;
   for (const k of Object.keys(s.used || {})) { if (n++ > 500) break; if (/^[0-9a-f]{12}$/.test(k)) out.used[k] = 1; }
   return out;
@@ -156,6 +170,19 @@ async function api(req, res, route) {
 
   if (route === 'logout') { delete db.sessions[(req.headers.authorization || '').slice(7)]; persist(); return send(res, 200, { ok: true }); }
   if (route === 'me') return send(res, 200, meView(k, u));
+  if (route === 'leaderboard') {
+    const all = Object.values(db.users).filter(x => x.state).map(x => ({ name: x.name, av: x.state.avatar || 'rookie', s: x.state }));
+    const rareKey = s => (s.hi && s.hi.tier >= 0 ? (s.hi.tier + 1) * 1e6 + (s.hi.mut || 0) : 0);
+    const cats = { ips: s => s.ips || 0, rebirths: s => s.rebirths || 0, rare: rareKey };
+    const out = { me: {} };
+    for (const [c, f] of Object.entries(cats)) {
+      const rows = all.map(x => ({ name: x.name, av: x.av, v: f(x.s) })).filter(r => r.v > 0).sort((a, b) => b.v - a.v);
+      out[c] = rows.slice(0, 10);
+      const i = rows.findIndex(r => r.name === u.name);
+      out.me[c] = i >= 0 ? i + 1 : 0;
+    }
+    return send(res, 200, out);
+  }
   if (route === 'state') {
     if (body.ver !== u.ver) return fail(res, 409, 'Out of date');
     const s = cleanState(body.state); if (!s) return fail(res, 400, 'Bad state');

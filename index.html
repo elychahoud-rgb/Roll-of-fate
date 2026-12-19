@@ -60,19 +60,50 @@ h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
 .avc button:disabled{background:#2a2f55;color:#8d93b8}
 .avc.on{border-color:#ffb02e;box-shadow:0 0 14px #ffb02e55}
 </style>
+<style>
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.wrap{max-width:520px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0}
+.top{padding:6px 12px 0;flex:none}
+h1{font-size:17px;margin:0 0 6px;display:flex;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-width:0}
+.stat.s3{grid-column:span 3}.stat.s2{grid-column:span 2}
+.stat b{display:block;font-size:14px;overflow-wrap:anywhere;line-height:1.2}
+.stat.s3 b{font-size:17px}
+.stat span{font-size:9px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.pages{flex:1;min-height:0;position:relative}
+.pg{position:absolute;inset:0;overflow-y:auto;padding:4px 12px 14px;display:none;-webkit-overflow-scrolling:touch}
+.pg.on{display:block}
+#p-roll.on{display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.bnav{flex:none;display:flex;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+.bnav button{flex:1;position:relative;background:none;border:0;border-radius:0;padding:6px 0 5px;font-size:9px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.bnav button i{font-style:normal;font-size:19px;line-height:1.1}
+.bnav button.on{color:#fff;background:#232748}
+.bnav b,.bnav span#reqn{position:absolute;top:2px;right:18%;background:#ff4d6d;color:#fff;border-radius:999px;font-size:9px;padding:0 5px;line-height:14px}
+.bnav b:empty,.bnav span#reqn:empty{display:none}
+h2{margin:12px 0 6px}
+.stage{padding:14px 12px 12px!important;margin-bottom:10px!important}
+.stage .emoji{font-size:56px!important;min-height:64px!important}
+.stage .iname{font-size:19px!important}
+#themebar{margin-bottom:8px}
+#themebar .row{flex-wrap:nowrap;overflow-x:auto;margin:0;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.tchip{flex:none;white-space:nowrap}
+.btns{margin-bottom:6px!important}
+</style>
 <div id="gate"></div>
 <div class="wrap" id="app">
-<h1><span id="avhead" style="margin-right:6px"></span>Roll of Fate <span id="badge" style="font-size:13px"></span></h1>
-<div class="nav"><button id="tg" class="on">🎲 Game</button><button id="ts">👥 Friends &amp; Trading<span id="reqn"></span></button></div>
-<div id="tabgame">
+<div class="top">
+<h1><span id="avhead" style="margin-right:6px"></span>Roll of Fate <span id="badge" style="font-size:12px"></span></h1>
 <div class="stats">
-<div class="stat wide"><span>Points</span><b id="coins">0</b></div>
-<div class="stat"><span>Credits</span><b id="credits">0</b></div>
-<div class="stat wide"><span>Per sec</span><b id="ips">0</b></div>
-<div class="stat"><span>Rolls</span><b id="rolls">0</b></div>
-<div class="stat"><span>Luck</span><b id="luckv">x1.0</b></div>
+<div class="stat s3"><span>Points</span><b id="coins">0</b></div>
+<div class="stat s3"><span>Per sec</span><b id="ips">0</b></div>
+<div class="stat s2"><span>Credits</span><b id="credits">0</b></div>
+<div class="stat s2"><span>Rolls</span><b id="rolls">0</b></div>
+<div class="stat s2"><span>Luck</span><b id="luckv">x1</b></div>
 </div>
-
+</div>
+<div class="pages">
+<section class="pg on" id="p-roll">
 <style>
 .stage{background:var(--panel);border:2px solid var(--line);border-radius:18px;text-align:center;padding:26px 12px 18px;margin-bottom:12px;transition:border-color .2s,box-shadow .3s}
 .emoji{font-size:72px;line-height:1.1;min-height:80px}
@@ -138,7 +169,8 @@ body.shake{animation:fxshake .45s 3}
 <button id="auto" disabled>Auto 🔒</button>
 <button id="mute" style="flex:0 0 52px" title="Sound">🔊</button>
 </div>
-
+</section>
+<section class="pg" id="p-shop">
 <style>
 h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
 .up{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -150,7 +182,10 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <div class="avgrid" id="avshop"></div>
 <h2>Upgrades</h2>
 <div id="ups"></div>
-
+<h2>Collections</h2>
+<div id="themeshop"></div>
+</section>
+<section class="pg" id="p-cards">
 <style>
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .card{background:linear-gradient(160deg,var(--panel),#0e1124);border:2px solid var(--line);border-radius:10px;padding:6px 4px 8px;text-align:center;font-size:12px;position:relative}
@@ -185,6 +220,10 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 </style>
 <h2>Collection <span id="colname"></span> <span id="colcount"></span></h2>
 <div id="col"></div>
+</section>
+<section class="pg" id="p-goals"><div id="goals"></div></section>
+<section class="pg" id="p-ranks"><div id="ranks"></div></section>
+<section class="pg" id="p-more">
 
 <style>
 .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
@@ -211,8 +250,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <h2>Staff</h2>
 <div class="box staff" id="staff"></div>
 <button class="reset" id="reset">Reset save</button>
-</div>
-<div id="tabsocial" style="display:none">
+</section>
+<section class="pg" id="p-social">
 <h2>Account</h2>
 <div class="box" id="acct"></div>
 <div id="social" style="display:none">
@@ -221,7 +260,17 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <h2>Trading</h2>
 <div class="box" id="trade"></div>
 </div>
+</section>
 </div>
+<nav class="bnav">
+<button data-pg="roll" class="on"><i>🎲</i>Roll</button>
+<button data-pg="cards"><i>🃏</i>Cards</button>
+<button data-pg="shop"><i>🛒</i>Shop</button>
+<button data-pg="goals"><i>🎯</i>Goals<b id="gbadge"></b></button>
+<button data-pg="ranks"><i>🏆</i>Ranks</button>
+<button data-pg="social"><i>👥</i>Social<span id="reqn"></span></button>
+<button data-pg="more"><i>⚙️</i>More</button>
+</nav>
 </div>
 
 <script>
@@ -358,7 +407,7 @@ creator:{n:'Creator',cap:Infinity,h:'5efe3cfdf69a7121da173bcdbe44671cfcba00aab0d
 const GIFT_CAP=500000;
 const GKEY='71f8e24c60ef50536ca27099cb04caf7';
 const KEY='rof_save_v1';
-const fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',used:{},theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie']});
+const fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',used:{},theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}}});
 let S=fresh();
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.lv)S=Object.assign(S,x)}catch(e){}
 if(!S.used)S.used={};
@@ -391,7 +440,8 @@ if(!isCreator()){if(S.credits<a.p)return;S.credits-=a.p}
 if(!S.avatars.includes(a.id))S.avatars.push(a.id);S.avatar=a.id;SFX.buy();render();renderAvatars(true);renderAcct();save()});
 $('avhead').innerHTML=avHTML(S.avatar,34)}
 
-function normAv(){if(!Array.isArray(S.avatars))S.avatars=[];S.avatars=S.avatars.filter(a=>AV[a]);if(!S.avatars.includes('rookie'))S.avatars.unshift('rookie');if(!AV[S.avatar]||!S.avatars.includes(S.avatar))S.avatar='rookie'}
+function normProg(){const f=fresh();for(const k of ['hi','daily','q'])S[k]=Object.assign({},f[k],S[k]);if(!S.ach||typeof S.ach!=='object')S.ach={};S.rebirths=Math.max(0,Math.floor(S.rebirths||0));if(!S.q.prog)S.q.prog={};if(!S.q.claimed)S.q.claimed={}}
+function normAv(){normProg();if(!Array.isArray(S.avatars))S.avatars=[];S.avatars=S.avatars.filter(a=>AV[a]);if(!S.avatars.includes('rookie'))S.avatars.unshift('rookie');if(!AV[S.avatar]||!S.avatars.includes(S.avatar))S.avatar='rookie'}
 function normTheme(){normAv();if(!Array.isArray(S.themes))S.themes=[];S.themes=S.themes.filter(t=>THEMES[t]);if(!S.themes.length)S.themes=['classic'];if(!S.themes.includes(S.theme))S.theme=S.themes[0];setTheme(S.theme)}
 normTheme();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}scheduleSync()}
@@ -399,7 +449,7 @@ const $=id=>document.getElementById(id);
 const rk=()=>RANKS[S.rank]||null;
 const isCreator=()=>S.rank==='creator';
 const CREATOR_LUCK=1e6;
-const luck=()=>isCreator()?CREATOR_LUCK:1+S.lv.luck;
+const luck=()=>isCreator()?CREATOR_LUCK:(1+S.lv.luck)*(1+S.rebirths*.5);
 const cost=u=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
 const delay=()=>Math.max(250,900-S.lv.speed*80);
 const MUTS=[
@@ -423,7 +473,8 @@ for(const r of rare){if(u<r.p)return r;u-=r.p}
 const low=rows.filter(r=>r.N<BOOST_FROM);let x=Math.random()*low.reduce((a,r)=>a+r.p,0);
 for(const r of low){x-=r.p;if(x<0)return r}return low[0]}
 const bonusM=()=>1+S.lv.bonus*.25;
-function income(){let t=0;for(const k in S.found){const n=oddsOfKey(k);if(n)t+=n*S.found[k]}return t*bonusM()}
+const incM=()=>bonusM()*(1+S.rebirths);
+function income(){let t=0;for(const k in S.found){const n=oddsOfKey(k);if(n)t+=n*S.found[k]}return t*incM()}
 function fmt(n){return n>=1e18?(n/1e18).toFixed(2)+'Qi':n>=1e15?(n/1e15).toFixed(2)+'Qa':n>=1e12?(n/1e12).toFixed(2)+'T':n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
 let busy=false,autoOn=false,timer=null;
 // ---- sound (synthesized with Web Audio, no files)
@@ -470,10 +521,12 @@ const pk=pick(),ti=pk.ti,t=TIERS[ti],it=pk.it,odds=Math.round(1/pk.p);
 const gain=Math.ceil(t.v*bonusM());
 S.coins+=gain;S.rolls++;
 const mu=pickMut(),k=K(ti,it[1])+(mu?'*'+mu.id:''),eff=pk.N*(mu?mu.m:1),oddsE=Math.round(1/(pk.p*(mu?mutP(mu):1)));const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
+S.hi.tier=Math.max(S.hi.tier,ti);if(mu)S.hi.mut=Math.max(S.hi.mut,mu.m);addProg('rolls');if(ti>=2)addProg('rare');if(ti>=3)addProg('epic');if(mu)addProg('mut');
+const drop=(CR_DROP[ti]||0)+(mu?MUT_DROP[mu.id]:0);S.credits+=drop;
 $('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').offsetWidth;$('emoji').classList.add('pop');
 $('iname').textContent=(mu?mu.i+' '+mu.n+' ':'')+it[1]+(isNew?(mu?' (NEW MUTATION!)':' (NEW!)'):'');
 $('irar').textContent=t.n.toUpperCase()+'  ·  '+(it[2]?it[2]+'  ·  ':'')+'OVR '+rating(eff)+(mu?'  ·  '+mu.n.toUpperCase()+' x'+mu.m.toLocaleString():'');$('irar').style.color=t.c;
-$('iodds').textContent='1 in '+oddsE.toLocaleString()+'  ·  +'+fmt(eff*bonusM())+'/sec  ·  +'+fmt(gain)+' points';
+$('iodds').textContent='1 in '+oddsE.toLocaleString()+'  ·  +'+fmt(eff*incM())+'/sec  ·  +'+fmt(gain)+' points'+(drop?'  ·  +'+fmt(drop)+' credits':'');
 st.style.borderColor=t.c;st.style.background=ti>=2?'linear-gradient(160deg,'+t.c+'33,var(--panel) 70%)':'';st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
 busy=false;$('roll').disabled=false;
 SFX.reveal(ti);if(mu)SFX.mut(MUTS.indexOf(mu));
@@ -508,7 +561,12 @@ if(apply||(!dirtyLocal&&m.ver!==VER)){S=Object.assign(fresh(),m.state);if(!S.use
 renderAll()}catch(e){}}
 function renderAll(){renderGate();renderAcct();renderFriends();renderTrade();
 const n=ME?ME.incoming.length+ME.trades.filter(t=>t.status==='pending'&&!t.mine).length:0;$('reqn').textContent=n?' ('+n+')':''}
-function showTab(t){$('tabgame').style.display=t==='g'?'':'none';$('tabsocial').style.display=t==='s'?'':'none';$('tg').classList.toggle('on',t==='g');$('ts').classList.toggle('on',t==='s')}
+let curPage='roll';
+
+function showPage(id){curPage=id;['roll','shop','cards','goals','ranks','social','more'].forEach(x=>$('p-'+x).classList.toggle('on',x===id));
+document.querySelectorAll('.bnav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===id));
+if(id==='goals')renderGoals(true);if(id==='ranks')loadRanks();if(id==='social')loadMe(false)}
+function showTab(t){showPage(t==='s'?'social':'roll')}
 const itemLabel=k=>{const mu=k.split('*')[1],m=baseKey(k).match(/^(?:([a-z]+)\.)?(\d)-(.+)$/);if(!m)return k;const th=THEMES[m[1]||'classic'];const it=th&&th.items[+m[2]]&&th.items[+m[2]].find(i=>i[1]===m[3]);return (MUT[mu]?MUT[mu].i+' '+MUT[mu].n+' ':'')+(it?it[0]+' ':'')+m[3]};
 const sideText=sd=>{const a=Object.entries(sd.items||{}).map(([k,v])=>v+'x '+itemLabel(k));if(sd.credits)a.push(sd.credits.toLocaleString()+' credits');return a.length?a.join(', '):'nothing'};
 function renderAcct(){
@@ -641,19 +699,88 @@ a.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{S.found[b.dataset
 $('slogout').onclick=()=>{S.rank='';save();renderStaff();render()};
 }
 let themeSig='';
+// ---- progress: rebirth, daily bonus, quests, achievements, leaderboard
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const yestStr=()=>new Date(Date.now()-864e5).toISOString().slice(0,10);
+const rbCost=()=>5e8*Math.pow(20,S.rebirths);
+const CR_DROP=[0,0,0,5,25,100,500,5000],MUT_DROP={shiny:2,golden:10,diamond:50,rainbow:250,cosmic:2500};
+const QPOOL=[
+{id:'qr50',t:'Roll 50 times',k:'rolls',n:50,r:30},{id:'qr200',t:'Roll 200 times',k:'rolls',n:200,r:80},
+{id:'qrare5',t:'Pull 5 Rare or better',k:'rare',n:5,r:40},{id:'qepic1',t:'Pull an Epic or better',k:'epic',n:1,r:60},
+{id:'qepic3',t:'Pull 3 Epic or better',k:'epic',n:3,r:120},{id:'qmut1',t:'Get a mutation',k:'mut',n:1,r:50}];
+function ensureDay(){if(S.q.day!==todayStr())S.q={day:todayStr(),prog:{},claimed:{}}}
+function todaysQuests(){const n=Math.floor(Date.now()/864e5);return [0,2,4].map(o=>QPOOL[(n+o)%QPOOL.length])}
+function addProg(k,n){ensureDay();S.q.prog[k]=(S.q.prog[k]||0)+(n||1)}
+const ACH=[
+{id:'roll1',n:'First Roll',d:'Roll once',r:10,ok:()=>S.rolls>=1},
+{id:'roll100',n:'Getting Started',d:'Roll 100 times',r:50,ok:()=>S.rolls>=100},
+{id:'roll1k',n:'Roll Addict',d:'Roll 1,000 times',r:200,ok:()=>S.rolls>=1000},
+{id:'roll10k',n:'Roll Machine',d:'Roll 10,000 times',r:1000,ok:()=>S.rolls>=10000},
+{id:'epic',n:'Purple Haze',d:'Pull an Epic',r:25,ok:()=>S.hi.tier>=3},
+{id:'leg',n:'Golden Touch',d:'Pull a Legendary',r:75,ok:()=>S.hi.tier>=4},
+{id:'myth',n:'Mythic Hunter',d:'Pull a Mythic',r:200,ok:()=>S.hi.tier>=5},
+{id:'div',n:'Divine Intervention',d:'Pull a Divine',r:500,ok:()=>S.hi.tier>=6},
+{id:'sec',n:'Secret Keeper',d:'Pull a Secret',r:5000,ok:()=>S.hi.tier>=7},
+{id:'mut1',n:'Mutant',d:'Get any mutation',r:50,ok:()=>S.hi.mut>=8},
+{id:'mutg',n:'Gold Rush',d:'Get a Golden mutation',r:150,ok:()=>S.hi.mut>=40},
+{id:'mutd',n:'Ice Cold',d:'Get a Diamond mutation',r:500,ok:()=>S.hi.mut>=200},
+{id:'mutr',n:'Over The Rainbow',d:'Get a Rainbow mutation',r:1500,ok:()=>S.hi.mut>=2000},
+{id:'mutc',n:'Cosmic Miracle',d:'Get a Cosmic mutation',r:10000,ok:()=>S.hi.mut>=20000},
+{id:'ips1m',n:'Millionaire',d:'Earn 1M points/sec',r:100,ok:()=>S.hi.ips>=1e6},
+{id:'ips1b',n:'Billionaire',d:'Earn 1B points/sec',r:500,ok:()=>S.hi.ips>=1e9},
+{id:'ips1t',n:'Trillionaire',d:'Earn 1T points/sec',r:2500,ok:()=>S.hi.ips>=1e12},
+{id:'ips1q',n:'Quadrillionaire',d:'Earn 1Qa points/sec',r:10000,ok:()=>S.hi.ips>=1e15},
+{id:'rb1',n:'Reborn',d:'Rebirth once',r:500,ok:()=>S.rebirths>=1},
+{id:'rb5',n:'Eternal',d:'Rebirth 5 times',r:3000,ok:()=>S.rebirths>=5},
+{id:'th3',n:'Collector',d:'Unlock 3 collections',r:100,ok:()=>S.themes.length>=3},
+{id:'th6',n:'Hoarder',d:'Unlock 6 collections',r:400,ok:()=>S.themes.length>=6}];
+function claimable(){ensureDay();let n=S.daily.last!==todayStr()?1:0;
+todaysQuests().forEach(q=>{if((S.q.prog[q.k]||0)>=q.n&&!S.q.claimed[q.id])n++});
+ACH.forEach(a=>{if(a.ok()&&S.ach[a.id]!==2)n++});return n}
+function updBadge(){const n=claimable();$('gbadge').textContent=n?String(n):''}
+function trackHi(){S.hi.ips=Math.max(S.hi.ips||0,S.ips||0)}
+function doRebirth(){const c=rbCost();if(S.coins<c)return;
+S.rebirths++;S.coins=0;S.found={};S.lv.luck=0;S.lv.speed=0;S.lv.bonus=0;S.credits+=100*S.rebirths;
+autoOn=false;clearTimeout(timer);resetStage();SFX.reveal(6);SFX.buy();render();renderGoals(true);save()}
+function renderGoals(force){if(curPage!=='goals'&&!force)return;ensureDay();
+const c=rbCost(),can=S.coins>=c,avail=S.daily.last!==todayStr(),ns=S.daily.last===yestStr()?S.daily.streak+1:avail?1:S.daily.streak,rew=20*Math.min(ns,10);
+let h='<h2>Rebirth</h2><div class="box"><b>Rebirths: '+S.rebirths+'</b><div class="msg" style="word-break:normal">Each rebirth gives <b>+100% income</b> and <b>+50% luck</b> for good, and 100 × your rebirth number in credits. It resets your points, upgrades (except Auto-Roll) and card collection. You keep credits, avatars, collections and achievements.</div>'+
+'<div class="msg" style="word-break:normal">Now: income x'+(1+S.rebirths)+', luck bonus x'+(1+S.rebirths*.5)+' → next: income x'+(2+S.rebirths)+', luck bonus x'+(1.5+S.rebirths*.5)+'</div>'+
+'<div class="msg" id="rbprog" style="word-break:normal">Need '+fmt(c)+' points ('+(can?'ready!':fmt(Math.max(0,c-S.coins))+' to go')+')</div><div class="row"><button id="rbbtn" '+(can?'':'disabled')+' style="background:#7a1fd1;font-weight:700">'+(S.rbSure?'Tap again to confirm':'Rebirth')+'</button></div></div>';
+h+='<h2>Daily bonus</h2><div class="box"><b>Streak: '+S.daily.streak+' day'+(S.daily.streak===1?'':'s')+'</b><div class="msg" style="word-break:normal">Come back every day: +20 credits per streak day, up to 200.</div><div class="row"><button id="dbtn" '+(avail?'':'disabled')+'>'+(avail?'Claim +'+rew+' credits':'Come back tomorrow')+'</button></div></div>';
+h+='<h2>Daily quests</h2>'+todaysQuests().map(q=>{const p=Math.min(q.n,S.q.prog[q.k]||0),done=p>=q.n,cl=S.q.claimed[q.id];
+return '<div class="up"><div><b>'+q.t+'</b><small>'+p+' / '+q.n+' · +'+q.r+' credits</small></div><button data-q="'+q.id+'" '+(done&&!cl?'':'disabled')+'>'+(cl?'Done':done?'Claim':'…')+'</button></div>'}).join('');
+const done=ACH.filter(a=>a.ok());
+h+='<h2>Achievements ('+done.length+'/'+ACH.length+')</h2>'+ACH.slice().sort((a,b)=>((b.ok()&&S.ach[b.id]!==2)-(a.ok()&&S.ach[a.id]!==2))||((a.ok()&&S.ach[a.id]===2)-(b.ok()&&S.ach[b.id]===2))).map(a=>{const ok=a.ok(),cl=S.ach[a.id]===2;
+return '<div class="up" style="'+(ok?'':'opacity:.55')+'"><div><b>'+(cl?'✅ ':ok?'🎁 ':'🔒 ')+a.n+'</b><small>'+a.d+' · +'+fmt(a.r)+' credits</small></div><button data-a="'+a.id+'" '+(ok&&!cl?'':'disabled')+'>'+(cl?'Done':ok?'Claim':'Locked')+'</button></div>'}).join('');
+const g=$('goals');g.innerHTML=h;
+$('rbbtn').onclick=()=>{if(!S.rbSure){S.rbSure=1;renderGoals(true);setTimeout(()=>{S.rbSure=0;if(curPage==='goals')renderGoals(true)},4000);return}S.rbSure=0;doRebirth()};
+$('dbtn').onclick=()=>{if(S.daily.last===todayStr())return;S.daily.streak=S.daily.last===yestStr()?S.daily.streak+1:1;S.daily.last=todayStr();S.credits+=20*Math.min(S.daily.streak,10);SFX.buy();render();renderGoals(true);save()};
+g.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=QPOOL.find(x=>x.id===b.dataset.q);if(!q||S.q.claimed[q.id]||(S.q.prog[q.k]||0)<q.n)return;S.q.claimed[q.id]=1;S.credits+=q.r;SFX.buy();render();renderGoals(true);save()});
+g.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=ACH.find(x=>x.id===b.dataset.a);if(!a||!a.ok()||S.ach[a.id]===2)return;S.ach[a.id]=2;S.credits+=a.r;SFX.buy();render();renderGoals(true);save()})}
+let ranksT=null;
+async function loadRanks(){clearTimeout(ranksT);if(curPage!=='ranks')return;
+const el=$('ranks');let d;try{d=await api('leaderboard')}catch(e){el.innerHTML='<div class="msg">Could not load the leaderboard. '+esc(e.message||'')+'</div>';return}
+const me=ME?ME.user:'';
+const sec=(title,rows,fmtv,rk)=>'<h2>'+title+'</h2><div class="box">'+(rows.length?rows.map((r,i)=>'<div class="li" style="'+(r.name===me?'background:#232748;border-radius:8px;padding:6px':'')+'"><span style="display:flex;align-items:center;gap:8px"><b style="width:22px">'+(i<3?['🥇','🥈','🥉'][i]:(i+1))+'</b>'+avHTML(r.av,30)+esc(r.name)+'</span><b>'+fmtv(r.v)+'</b></div>').join(''):'<div class="msg">Nobody yet.</div>')+(rk?'<div class="msg">Your rank: #'+rk+'</div>':'')+'</div>';
+el.innerHTML=sec('Top earners (points per second)',d.ips,v=>'+'+fmt(v)+'/s',d.me.ips)+sec('Most rebirths',d.rebirths,v=>'🔁 '+v,d.me.rebirths)+
+sec('Rarest pulls',d.rare,v=>{const t=Math.floor(v/1e6)-1,m=v%1e6,mu=MUTS.find(x=>x.m===m);return (mu?mu.i+' ':'')+TB[t].n},d.me.rare);
+ranksT=setTimeout(loadRanks,20000)}
+
 function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.background='';$('stage').style.borderColor=''}
 function renderThemes(){
 const sig=S.themes.join()+'|'+S.theme+'|'+(isCreator()?1:0);if(sig===themeSig)return;themeSig=sig;
 const el=$('themebar'),locked=Object.keys(THEMES).filter(t=>!S.themes.includes(t));
-el.innerHTML='<div class="row" style="margin:0 0 8px">'+S.themes.map(t=>'<button class="tchip'+(t===S.theme?' on':'')+'" data-th="'+t+'">'+THEMES[t].e+' '+THEMES[t].n+'</button>').join('')+'</div>'+
-(locked.length?'<div class="row" style="margin:0 0 10px"><select id="thadd">'+locked.map(t=>'<option value="'+t+'">'+THEMES[t].e+' '+THEMES[t].n+'</option>').join('')+'</select><button id="thbtn" class="tadd">Unlock ('+(isCreator()?'free':THEME_COST.toLocaleString()+' points')+')</button></div><div class="msg" id="thmsg"></div>':'');
+el.innerHTML='<div class="row">'+S.themes.map(t=>'<button class="tchip'+(t===S.theme?' on':'')+'" data-th="'+t+'">'+THEMES[t].e+' '+THEMES[t].n+'</button>').join('')+(locked.length?'<button class="tchip" data-more="1">➕ More</button>':'')+'</div>';
+$('themeshop').innerHTML=locked.length?'<div class="row" style="margin:0 0 10px"><select id="thadd">'+locked.map(t=>'<option value="'+t+'">'+THEMES[t].e+' '+THEMES[t].n+'</option>').join('')+'</select><button id="thbtn" class="tadd">Unlock ('+(isCreator()?'free':THEME_COST.toLocaleString()+' points')+')</button></div><div class="msg" id="thmsg"></div>':'<div class="msg">You unlocked every collection.</div>';
 el.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{if(busy)return;S.theme=b.dataset.th;setTheme(S.theme);resetStage();render();renderStaff();save()});
+el.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>showPage('shop'));
 if($('thbtn'))$('thbtn').onclick=()=>{if(busy)return;const id=$('thadd').value;
 if(!isCreator()){if(S.coins<THEME_COST)return $('thmsg').textContent='You need '+THEME_COST.toLocaleString()+' points to unlock a new collection.';S.coins-=THEME_COST}
 S.themes.push(id);S.theme=id;setTheme(id);resetStage();render();renderStaff();save()}}
 function render(){
 const r=rk();
-renderAvatars();
+renderAvatars();S.ips=income();trackHi();updBadge();if(curPage==='goals')renderGoals();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();
@@ -674,7 +801,7 @@ const lvl=ti>=7||(mu&&mu.m>=20000)?4:ti===6||(mu&&mu.m>=2000)?3:ti===5||(mu&&mu.
 f.className='l'+lvl;f.style.setProperty('--c',t.c);
 const cols=['#ffb02e','#ff4d6d','#4aa8ff','#5ee08a','#b36bff','#fff'];let ps='';
 for(let i=0;i<Math.min(lvl,3)*34+(lvl===4?60:0);i++){const a=Math.random()*6.283,d=120+Math.random()*(lvl*160);ps+='<span class="p" style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d)+'px;--d:'+(1.2+Math.random()*1.4).toFixed(2)+'s;background:'+(lvl>=3?cols[i%6]:t.c)+'"></span>'}
-f.innerHTML='<div class="rays"></div>'+ps+(lvl>=2?'<div class="flash"></div>':'')+(lvl===4?'<div class="glitch"></div>':'')+'<div class="fxcard"><div class="fxt">'+(ti>=7?'🕳️ SECRET PULL 🕳️':mu&&lvl>=3&&ti<6?mu.i+' '+mu.n.toUpperCase()+' MUTATION '+mu.i:lvl>=3?'✨ DIVINE PULL ✨':lvl===2?'🔥 MYTHIC PULL 🔥':'⭐ '+(ti>=3?t.n.toUpperCase():(mu?mu.n.toUpperCase():''))+' PULL ⭐')+'</div><div class="fxe">'+it[0]+'</div><div class="fxn">'+(mu?mu.i+' '+mu.n+' ':'')+esc(it[1])+'</div><div class="fxs">'+pos+'OVR '+rating(eff)+(mu?' · '+mu.n+' ×'+mu.m.toLocaleString():'')+'</div><div class="fxi">1 in '+oddsE.toLocaleString()+' · +'+fmt(eff*bonusM())+'/sec</div>'+(auto?'<div class="fxi">⏹ Auto-roll stopped</div>':'')+'<div class="fxh">tap to continue</div></div>';
+f.innerHTML='<div class="rays"></div>'+ps+(lvl>=2?'<div class="flash"></div>':'')+(lvl===4?'<div class="glitch"></div>':'')+'<div class="fxcard"><div class="fxt">'+(ti>=7?'🕳️ SECRET PULL 🕳️':mu&&lvl>=3&&ti<6?mu.i+' '+mu.n.toUpperCase()+' MUTATION '+mu.i:lvl>=3?'✨ DIVINE PULL ✨':lvl===2?'🔥 MYTHIC PULL 🔥':'⭐ '+(ti>=3?t.n.toUpperCase():(mu?mu.n.toUpperCase():''))+' PULL ⭐')+'</div><div class="fxe">'+it[0]+'</div><div class="fxn">'+(mu?mu.i+' '+mu.n+' ':'')+esc(it[1])+'</div><div class="fxs">'+pos+'OVR '+rating(eff)+(mu?' · '+mu.n+' ×'+mu.m.toLocaleString():'')+'</div><div class="fxi">1 in '+oddsE.toLocaleString()+' · +'+fmt(eff*incM())+'/sec</div>'+(auto?'<div class="fxi">⏹ Auto-roll stopped</div>':'')+'<div class="fxh">tap to continue</div></div>';
 f.style.display='flex';if(lvl>=2)document.body.classList.add('shake');
 $('stage').classList.remove('hit');void $('stage').offsetWidth;$('stage').classList.add('hit');
 clearTimeout(fxT);fxT=setTimeout(closeFx,lvl===4?12000:lvl===3?9000:lvl===2?4500:3000)}
@@ -682,11 +809,11 @@ $('fx').onclick=closeFx;
 let lastTick=Date.now(),tickN=0;
 setInterval(()=>{const now=Date.now(),dt=Math.min(5,(now-lastTick)/1000);lastTick=now;
 if(!TOKEN||document.hidden)return;const inc=income();if(!inc)return;
-S.coins+=inc*dt;$('coins').textContent=fmt(S.coins);$('ips').textContent='+'+fmt(inc);
+S.coins+=inc*dt;S.ips=inc;trackHi();$('coins').textContent=fmt(S.coins);if(curPage==='goals'&&$('rbprog')){const c=rbCost();$('rbprog').textContent='Need '+fmt(c)+' points ('+(S.coins>=c?'ready!':fmt(c-S.coins)+' to go')+')';$('rbbtn').disabled=S.coins<c}if(tickN%5===0)updBadge();$('ips').textContent='+'+fmt(inc);
 try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 if(++tickN%10===0)scheduleSync()},1000);
 $('roll').onclick=roll;
-$('tg').onclick=()=>showTab('g');$('ts').onclick=()=>showTab('s');
+document.querySelectorAll('.bnav button').forEach(b=>b.onclick=()=>showPage(b.dataset.pg));
 $('rbtn').onclick=redeem;
 $('auto').onclick=()=>{autoOn=!autoOn;if(autoOn)roll();else clearTimeout(timer);render()};
 $('ups').onclick=e=>{const b=e.target.closest('button[data-u]');if(b)buy(b.dataset.u)};
