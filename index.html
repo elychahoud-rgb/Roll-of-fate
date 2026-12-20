@@ -251,6 +251,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 .box input.sm{width:70px}
 .err{color:#ff7a7a}
 </style>
+<h2>Auto-roll settings</h2>
+<div class="box"><div class="sub" style="margin-top:0">Stop auto-roll when I get this rarity or better</div><select id="autotier" style="width:100%"></select><label style="display:block;margin-top:8px;font-size:13px"><input type="checkbox" id="automut" style="width:auto"> Also stop on a Golden or better mutation</label></div>
 <h2>Redeem gift code</h2>
 <div class="box"><input id="rcode" placeholder="RG-..."><button id="rbtn">Redeem</button><div class="msg" id="rmsg"></div></div>
 <h2>Staff</h2>
@@ -317,6 +319,10 @@ const bonusM=()=>G.bonusM(S),incM=()=>G.incM(S),income=()=>G.income(S);
 const SUF=[[1e33,'Dc'],[1e30,'No'],[1e27,'Oc'],[1e24,'Sp'],[1e21,'Sx'],[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'M']];
 function fmt(n){for(const [v,s] of SUF)if(n>=v)return (n/v).toFixed(2)+s;return n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
 let busy=false,autoOn=false,timer=null;
+let AUTOSET={tier:3,mut:true};
+try{const x=JSON.parse(localStorage.getItem('rof_auto'));if(x&&typeof x.tier==='number')AUTOSET={tier:Math.max(-1,Math.min(7,x.tier|0)),mut:!!x.mut}}catch(e){}
+function initAutoSet(){const sel=$('autotier');sel.innerHTML='<option value="-1">Never stop</option>'+TB.map((t,i)=>'<option value="'+i+'">'+t.n+(i===7?' (Secret)':'')+'</option>').join('');sel.value=AUTOSET.tier;$('automut').checked=AUTOSET.mut;
+const sv=()=>{AUTOSET={tier:+sel.value,mut:$('automut').checked};try{localStorage.setItem('rof_auto',JSON.stringify(AUTOSET))}catch(e){}};sel.onchange=sv;$('automut').onchange=sv}
 const POTIONS=G.POTIONS;
 const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
 let biomeId='';
@@ -389,7 +395,8 @@ st.style.borderColor=t.c;st.style.background=ti>=2?'linear-gradient(160deg,'+t.c
 busy=false;$('roll').disabled=false;
 SFX.reveal(ti);if(mu)SFX.mut(MUTS.indexOf(mu));
 render();
-if(ti>=(isCreator()?6:3)||(mu&&mu.m>=(isCreator()?2000:40))){const wasAuto=autoOn;if(autoOn){autoOn=false;clearTimeout(timer);render()}celebrate(ti,pk,t,wasAuto,mu,eff,oddsE)}
+const wasAuto=autoOn;if(autoOn&&((AUTOSET.tier>=0&&ti>=AUTOSET.tier)||(AUTOSET.mut&&mu&&mu.m>=40))){autoOn=false;clearTimeout(timer);render()}
+if(ti>=(isCreator()?6:3)||(mu&&mu.m>=(isCreator()?2000:40))){celebrate(ti,pk,t,wasAuto,mu,eff,oddsE)}
 if(autoOn)timer=setTimeout(roll,delay()*.6);
 },Math.max(0,dl-(Date.now()-t0)));
 }
@@ -509,7 +516,8 @@ $('sok').onclick=async()=>{const j=await act('staff/login',{code:$('scode').valu
 const capTxt=r.cap===Infinity?'unlimited':fmt(r.cap);
 a.innerHTML='<div><b style="color:'+r.c+'">'+(isCreator()?'✨ ':'')+r.n+'</b> - points limit: '+capTxt+(isCreator()?' · upgrades free':'')+'</div>'+
 '<div class="sub">Add points</div><input id="pamt" type="number" min="1" placeholder="Amount"><button id="padd">Add</button>'+
-'<div class="sub">Give credits (max '+(isCreator()?'any amount':GIFT_CAP.toLocaleString())+' per gift code)</div><input id="camt" type="number" min="1" placeholder="Credits"><button id="cgen">Create code</button>'+(isCreator()?'<button id="cself">Add to me</button>':'')+
+'<div class="sub">Give credits (max '+(isCreator()?'any amount':GIFT_CAP.toLocaleString())+' per gift code)</div><input id="camt" type="number" min="1" placeholder="Credits"><button id="cgen">Create code</button>'+''+
+(isCreator()?'<div class="sub" style="color:#ffb02e">Give myself credits</div><input id="cmy" type="number" min="1" placeholder="Credits for me"><button id="cself">Give me</button>':'')+
 (isCreator()?'<div class="sub">Give a rank</div><select id="rsel"><option value="admin">Admin</option><option value="headadmin">Head Admin</option><option value="owner">Owner</option></select><button id="rgen">Create code</button>':'')+
 '<div class="msg" id="smsg"></div><input id="gout" readonly placeholder="Gift code appears here" style="margin-top:6px;width:72%"><button id="gcopy">Copy</button>'+
 '<div class="sub">Get any item</div><div class="grid">'+TIERS.map((t,ti)=>t.items.map(it=>'<button data-g="'+K(ti,it[1])+'">'+it[0]+' '+it[1]+'</button>').join('')).join('')+'</div>'+
@@ -517,7 +525,7 @@ a.innerHTML='<div><b style="color:'+r.c+'">'+(isCreator()?'✨ ':'')+r.n+'</b> -
 const msg=t=>$('smsg').textContent=t;
 $('padd').onclick=async()=>{const j=await act('staff/points',{amount:+$('pamt').value});msg(j.error||j.msg);render()};
 $('cgen').onclick=async()=>{const n=Math.floor(+$('camt').value);const j=await act('staff/gift',{type:'c',val:n});if(j.error)return msg(j.error);$('gout').value=j.code;msg('Share this code. It gives '+n.toLocaleString()+' credits to whoever redeems it (one use).')};
-if(isCreator())$('cself').onclick=async()=>{const n=Math.floor(+$('camt').value);const j=await act('staff/self',{amount:n});msg(j.error||'Added '+n.toLocaleString()+' credits to you.');render()};
+if(isCreator())$('cself').onclick=async()=>{const n=Math.floor(+$('cmy').value);const j=await act('staff/self',{amount:n});msg(j.error||'Added '+n.toLocaleString()+' credits to you.');render()};
 if(isCreator())$('rgen').onclick=async()=>{const k=$('rsel').value;const j=await act('staff/gift',{type:'r',val:k});if(j.error)return msg(j.error);$('gout').value=j.code;msg('Share this code. It gives the '+RANKS[k].n+' rank (one use).')};
 $('gcopy').onclick=async()=>{const v=$('gout').value;if(!v)return;try{await navigator.clipboard.writeText(v);msg('Copied.')}catch(e){$('gout').select();msg('Select and copy the code manually.')}};
 a.querySelectorAll('button[data-g]').forEach(b=>b.onclick=async()=>{await act('staff/item',{key:b.dataset.g});render()});
@@ -613,7 +621,7 @@ $('ups').onclick=e=>{const b=e.target.closest('button[data-u]');if(b)buy(b.datas
 $('reset').onclick=async()=>{if(!$('reset').dataset.s){$('reset').dataset.s=1;$('reset').textContent='Tap again to confirm';setTimeout(()=>{delete $('reset').dataset.s;$('reset').textContent='Reset save'},3000);return}
 autoOn=false;clearTimeout(timer);await act('reset');resetStage();
 delete $('reset').dataset.s;$('reset').textContent='Reset save';renderStaff();render()};
-renderStaff();render();renderAll();
+initAutoSet();renderStaff();render();renderAll();
 if(TOKEN){setToken(TOKEN);loadMe(true)}
 </script>
 </body>

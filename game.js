@@ -238,7 +238,8 @@ for(const r of low){x-=r.p;if(x<0)return r}return low[0]};
 G.bonusM=S=>1+S.lv.bonus*.25;
 G.incM=S=>G.bonusM(S)*(1+S.rebirths)*G.biome(G.nowFn()).inc*(potOn(S,'in2')?2:1);
 G.income=S=>{let t=0;for(const k in S.found){const n=G.oddsOfKey(k);if(n)t+=n*S.found[k]}return t*G.incM(S)};
-G.rbCost=S=>5e8*Math.pow(20,S.rebirths);
+G.rbAt=r=>1e8*Math.pow(8,r);
+G.rbCost=S=>G.rbAt(S.rebirths);
 const dayStr=now=>new Date(now).toISOString().slice(0,10);G.dayStr=dayStr;
 G.ensureDay=(S,now)=>{if(S.q.day!==dayStr(now))S.q={day:dayStr(now),prog:{},claimed:{}}};
 G.todaysQuests=now=>{const n=Math.floor(now/864e5);return [0,2,4].map(o=>QPOOL[(n+o)%QPOOL.length])};
@@ -274,7 +275,7 @@ G.equipAvatar=function(S,id){if(!S.avatars.includes(id))return {error:'Not owned
 G.buyPotion=function(S,id){const p=G.POTIONS.find(x=>x.id===id);if(!p)return {error:'Unknown potion'};
 if(!isCreator(S)){if(S.credits<p.cost)return {error:'Not enough credits'};S.credits-=p.cost}
 const now=G.nowFn(),cur=Math.max(now,S.pot[id]||0);S.pot[id]=Math.min(cur+p.dur*1000,now+3.6e6);return {ok:true}};
-G.rebirthCount=S=>{let c=S.coins,r=S.rebirths,n=0;while(n<1000&&c>=5e8*Math.pow(20,r)){c-=5e8*Math.pow(20,r);r++;n++}return n};
+G.rebirthCount=S=>{let c=S.coins,r=S.rebirths,n=0;while(n<1000&&c>=G.rbAt(r)){c-=G.rbAt(r);r++;n++}return n};
 G.rebirth=function(S,max){const k=G.rebirthCount(S);if(k<1)return {error:'Not enough points'};const n=max?k:1;
 for(let i=0;i<n;i++){S.rebirths++;S.credits+=100*S.rebirths}
 S.coins=0;S.found={};S.lv.luck=0;S.lv.speed=0;S.lv.bonus=0;G.trackHi(S);return {ok:true,n}};
