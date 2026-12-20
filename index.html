@@ -407,8 +407,8 @@ st.style.borderColor=t.c;st.style.background=ti>=2?'linear-gradient(160deg,'+t.c
 busy=false;$('roll').disabled=false;
 SFX.reveal(ti);if(mu)SFX.mut(MUTS.indexOf(mu));
 render();
-const wasAuto=autoOn;if(autoOn&&((AUTOSET.tier>=0&&ti>=AUTOSET.tier)||(AUTOSET.mut&&mu&&mu.m>=40))){autoOn=false;clearTimeout(timer);render()}
-if(ti>=(isCreator()?6:3)||(mu&&mu.m>=(isCreator()?2000:40))){celebrate(ti,pk,t,wasAuto,mu,eff,oddsE)}
+const wasAuto=autoOn;if(autoOn&&((AUTOSET.tier>=0&&ti>=AUTOSET.tier)||(AUTOSET.mut&&mu&&mu.o>=40))){autoOn=false;clearTimeout(timer);render()}
+if(ti>=(isCreator()?6:3)||(mu&&mu.o>=(isCreator()?2000:40))){celebrate(ti,pk,t,wasAuto,mu,eff,oddsE)}
 if(autoOn)timer=setTimeout(roll,delay()*.6);
 },Math.max(0,dl-(Date.now()-t0)));
 }
@@ -597,7 +597,7 @@ const el=$('ranks');let d;try{d=await api('leaderboard')}catch(e){el.innerHTML='
 const me=ME?ME.user:'';
 const sec=(title,rows,fmtv,rk)=>'<h2>'+title+'</h2><div class="box">'+(rows.length?rows.map((r,i)=>'<div class="li" style="'+(r.name===me?'background:#232748;border-radius:8px;padding:6px':'')+'"><span style="display:flex;align-items:center;gap:8px"><b style="width:22px">'+(i<3?['🥇','🥈','🥉'][i]:(i+1))+'</b>'+avHTML(r.av,30)+esc(r.name)+'</span><b>'+fmtv(r.v)+'</b></div>').join(''):'<div class="msg">Nobody yet.</div>')+(rk?'<div class="msg">Your rank: #'+rk+'</div>':'')+'</div>';
 el.innerHTML=sec('Top earners (points per second)',d.ips,v=>'+'+fmt(v)+'/s',d.me.ips)+sec('Most rebirths',d.rebirths,v=>'🔁 '+v,d.me.rebirths)+
-sec('Rarest pulls',d.rare,v=>{const t=Math.floor(v/1e6)-1,m=v%1e6,mu=MUTS.find(x=>x.m===m);return (mu?mu.i+' ':'')+TB[t].n},d.me.rare);
+sec('Rarest pulls',d.rare,v=>{const t=Math.floor(v/1e6)-1,m=v%1e6,mu=MUTS.find(x=>x.o===m);return (mu?mu.i+' ':'')+TB[t].n},d.me.rare);
 ranksT=setTimeout(loadRanks,20000)}
 
 function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('extra').textContent='';$('stage').style.boxShadow='none';$('stage').style.background='';$('stage').style.borderColor=''}
@@ -631,7 +631,7 @@ $('colcount').textContent='('+got+'/'+tot+')';
 let fxT=null;
 function closeFx(){clearTimeout(fxT);const f=$('fx');f.style.display='none';f.innerHTML='';document.body.classList.remove('shake')}
 function celebrate(ti,pk,t,auto,mu,eff,oddsE){
-const lvl=ti>=7||(mu&&mu.m>=20000)?4:ti===6||(mu&&mu.m>=2000)?3:ti===5||(mu&&mu.m>=200)?2:1,f=$('fx'),it=pk.it,pos=it[2]?it[2]+' · ':'';
+const lvl=ti>=7||(mu&&mu.o>=20000)?4:ti===6||(mu&&mu.o>=2000)?3:ti===5||(mu&&mu.o>=200)?2:1,f=$('fx'),it=pk.it,pos=it[2]?it[2]+' · ':'';
 f.className='l'+lvl;f.style.setProperty('--c',t.c);
 const cols=['#ffb02e','#ff4d6d','#4aa8ff','#5ee08a','#b36bff','#fff'];let ps='';
 for(let i=0;i<Math.min(lvl,3)*34+(lvl===4?60:0);i++){const a=Math.random()*6.283,d=120+Math.random()*(lvl*160);ps+='<span class="p" style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d)+'px;--d:'+(1.2+Math.random()*1.4).toFixed(2)+'s;background:'+(lvl>=3?cols[i%6]:t.c)+'"></span>'}

@@ -140,8 +140,8 @@ const AVATARS=[
 ];
 const AV=G.AV={};AVATARS.forEach(a=>AV[a.id]=a);G.AVATARS=AVATARS;
 G.MUTS=[
-{id:'cosmic',n:'Cosmic',i:'🌌',m:20000,cap:.02,c:'#b36bff'},{id:'rainbow',n:'Rainbow',i:'🌈',m:2000,cap:.05,c:'#ff7bd5'},
-{id:'diamond',n:'Diamond',i:'💎',m:200,cap:.1,c:'#7fe8ff'},{id:'golden',n:'Golden',i:'🌟',m:40,cap:.2,c:'#ffb02e'},{id:'shiny',n:'Shiny',i:'✨',m:8,cap:.3,c:'#ffe27a'}];
+{id:'cosmic',n:'Cosmic',i:'🌌',o:20000,m:5e8,cap:.02,c:'#b36bff'},{id:'rainbow',n:'Rainbow',i:'🌈',o:2000,m:1.5e8,cap:.05,c:'#ff7bd5'},
+{id:'diamond',n:'Diamond',i:'💎',o:200,m:5e5,cap:.1,c:'#7fe8ff'},{id:'golden',n:'Golden',i:'🌟',o:40,m:2e7,cap:.2,c:'#ffb02e'},{id:'shiny',n:'Shiny',i:'✨',o:8,m:1e5,cap:.3,c:'#ffe27a'}];
 const MUTS=G.MUTS,MUT=G.MUT={};MUTS.forEach(x=>MUT[x.id]=x);
 G.CR_DROP=[0,0,2,10,50,200,1000,10000,1000000];G.MUT_DROP={shiny:4,golden:20,diamond:100,rainbow:500,cosmic:5000};
 G.QPOOL=[
@@ -228,7 +228,7 @@ const potOn=(S,id)=>(S.pot&&S.pot[id]||0)>G.nowFn();G.potOn=potOn;
 G.luck=S=>isCreator(S)?G.CREATOR_LUCK:(1+S.lv.luck)*(1+S.rebirths*.5)*G.biome(G.nowFn()).luck*(potOn(S,'lk2')?2:1)*(potOn(S,'lk5')?5:1)*(1+.25*S.vault.luck);
 G.cost=(S,u)=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
 G.delay=S=>Math.max(250,Math.round((900-S.lv.speed*80)*(potOn(S,'sp')?.5:1)));
-G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)*(potOn(S,'mt_'+x.id)?10:1)/x.m);
+G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)*(potOn(S,'mt_'+x.id)?10:1)/x.o);
 G.pickMut=S=>{let u=G.rnd();for(const x of MUTS){const p=G.mutP(S,x);if(u<p)return x;u-=p}return null};
 G.baseKey=k=>k.split('*')[0];
 G.oddsOfKey=k=>{const a=k.split('*'),n=ODDS[a[0]];return n?n*(a[1]&&MUT[a[1]]?MUT[a[1]].m:1):0};
@@ -276,7 +276,7 @@ if(ti>=6)S.pity.div=0;if(ti>=7)S.pity.sec=0;
 const gain=Math.ceil(t.v*G.bonusM(S));S.coins+=gain;S.rolls++;
 const mu=G.pickMut(S),k=KT(th,ti,it[1])+(mu?'*'+mu.id:'');
 const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
-S.hi.tier=Math.max(S.hi.tier,ti);if(mu)S.hi.mut=Math.max(S.hi.mut,mu.m);
+S.hi.tier=Math.max(S.hi.tier,ti);if(mu)S.hi.mut=Math.max(S.hi.mut,mu.o);
 addProg(S,'rolls',now);if(ti>=2)addProg(S,'rare',now);if(ti>=3)addProg(S,'epic',now);if(mu)addProg(S,'mut',now);
 let drop=(G.CR_DROP[ti]||0)+(mu?G.MUT_DROP[mu.id]:0);
 // lucky streak: consecutive non-Common pulls
