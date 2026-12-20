@@ -4,7 +4,7 @@ const G={};
 G.rnd=Math.random;
 G.TB=[
 {n:'Common',w:5000,c:'#9aa0b8',v:1},{n:'Uncommon',w:2500,c:'#5ee08a',v:3},{n:'Rare',w:1000,c:'#4aa8ff',v:10},
-{n:'Epic',w:200,c:'#b36bff',v:50},{n:'Legendary',w:40,c:'#ffb02e',v:300},{n:'Mythic',w:5,c:'#ff4d6d',v:2500},{n:'Divine',w:1,c:'#ffffff',v:25000},{n:'Secret',w:0,c:'#00ffd5',v:250000}];
+{n:'Epic',w:200,c:'#b36bff',v:50},{n:'Legendary',w:40,c:'#ffb02e',v:300},{n:'Mythic',w:5,c:'#ff4d6d',v:2500},{n:'Divine',w:1,c:'#ffffff',v:25000},{n:'Secret',w:0,c:'#00ffd5',v:250000},{n:'Omega',w:0,c:'#ff2bd6',v:25000000}];
 const TB=G.TB;
 // Each theme lists 8 tiers (Common to Secret) of [emoji, name, optional position]. Names must be 30 characters or less and must not contain "|".
 const THEMES={
@@ -108,10 +108,11 @@ music:{n:'Music',e:'🎸',items:[
 [['🎼','The Perfect Song'],['🎤','The Legendary Voice']],
 [['🎶','The Song Of Creation']]]}
 };
+Object.values(THEMES).forEach(t=>{t.items.push([['🔱','Omega Entity']])});
 G.THEMES=THEMES;
 const THEME_COST=G.THEME_COST=1000;
 const KT=G.KT=(th,ti,name)=>th==='classic'?ti+'-'+name:th+'.'+ti+'-'+name;
-const NR=G.NR=[[2,8],[20,100],[500,5000],[30000,300000],[2e6,2e7],[1e8,5e8],[7e8,1e9],[5e11,5e11]];
+const NR=G.NR=[[2,8],[20,100],[500,5000],[30000,300000],[2e6,2e7],[1e8,5e8],[7e8,1e9],[5e11,5e11],[1e39,1e39]];
 const sig=x=>{const e=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.round(x/e)*e};
 const ODDS=G.ODDS={};
 Object.entries(THEMES).forEach(([id,th])=>th.items.forEach((arr,ti)=>arr.forEach((it,j)=>{const lo=NR[ti][0],hi=NR[ti][1],m=arr.length;ODDS[KT(id,ti,it[1])]=sig(lo*Math.pow(hi/lo,m>1?j/(m-1):1))})));
@@ -142,7 +143,7 @@ G.MUTS=[
 {id:'cosmic',n:'Cosmic',i:'🌌',m:20000,cap:.02,c:'#b36bff'},{id:'rainbow',n:'Rainbow',i:'🌈',m:2000,cap:.05,c:'#ff7bd5'},
 {id:'diamond',n:'Diamond',i:'💎',m:200,cap:.1,c:'#7fe8ff'},{id:'golden',n:'Golden',i:'🌟',m:40,cap:.2,c:'#ffb02e'},{id:'shiny',n:'Shiny',i:'✨',m:8,cap:.3,c:'#ffe27a'}];
 const MUTS=G.MUTS,MUT=G.MUT={};MUTS.forEach(x=>MUT[x.id]=x);
-G.CR_DROP=[0,0,2,10,50,200,1000,10000];G.MUT_DROP={shiny:4,golden:20,diamond:100,rainbow:500,cosmic:5000};
+G.CR_DROP=[0,0,2,10,50,200,1000,10000,1000000];G.MUT_DROP={shiny:4,golden:20,diamond:100,rainbow:500,cosmic:5000};
 G.QPOOL=[
 {id:'qr50',t:'Roll 50 times',k:'rolls',n:50,r:30},{id:'qr200',t:'Roll 200 times',k:'rolls',n:200,r:80},
 {id:'qrare5',t:'Pull 5 Rare or better',k:'rare',n:5,r:40},{id:'qepic1',t:'Pull an Epic or better',k:'epic',n:1,r:60},
@@ -158,6 +159,10 @@ const ACH=G.ACH=[
 {id:'myth',n:'Mythic Hunter',d:'Pull a Mythic',r:200,ok:S=>S.hi.tier>=5},
 {id:'div',n:'Divine Intervention',d:'Pull a Divine',r:500,ok:S=>S.hi.tier>=6},
 {id:'sec',n:'Secret Keeper',d:'Pull a Secret',r:5000,ok:S=>S.hi.tier>=7},
+{id:'omg',n:'Omega',d:'Pull an Omega',r:1000000,ok:S=>S.hi.tier>=8},
+{id:'chest10',n:'Treasure Hunter',d:'Open 10 chests',r:300,ok:S=>S.chestsOpened>=10},
+{id:'str25',n:'On Fire',d:'Reach a 25 roll lucky streak',r:400,ok:S=>S.bestStreak>=25},
+{id:'vault5',n:'Big Spender',d:'Buy 5 Vault levels',r:1000,ok:S=>S.vault.inc+S.vault.luck>=5},
 {id:'mut1',n:'Mutant',d:'Get any mutation',r:50,ok:S=>S.hi.mut>=8},
 {id:'mutg',n:'Gold Rush',d:'Get a Golden mutation',r:150,ok:S=>S.hi.mut>=40},
 {id:'mutd',n:'Ice Cold',d:'Get a Diamond mutation',r:500,ok:S=>S.hi.mut>=200},
@@ -172,7 +177,7 @@ const ACH=G.ACH=[
 {id:'th3',n:'Collector',d:'Unlock 3 collections',r:100,ok:S=>S.themes.length>=3},
 {id:'th6',n:'Hoarder',d:'Unlock 6 collections',r:400,ok:S=>S.themes.length>=6}];
 
-G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},pot:{},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}}});
+G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},pot:{},pity:{div:0,sec:0},streak:0,bestStreak:0,chests:0,chestsOpened:0,wheel:{last:''},vault:{inc:0,luck:0},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}}});
 const num=(v,max)=>{v=Number(v);return Number.isFinite(v)&&v>0?Math.min(v,max||1e300):0};
 // Make any state object valid (used for old accounts too).
 G.norm=function(x){
@@ -184,14 +189,17 @@ const fd={};if(S.found&&typeof S.found==='object')for(const k of Object.keys(S.f
 if(!G.RANKS[S.rank])S.rank='';
 S.avatars=(Array.isArray(S.avatars)?S.avatars:[]).filter(a=>AV[a]);if(!S.avatars.includes('rookie'))S.avatars.unshift('rookie');if(!AV[S.avatar]||!S.avatars.includes(S.avatar))S.avatar='rookie';
 S.themes=(Array.isArray(S.themes)?S.themes:[]).filter((t,i,a)=>THEMES[t]&&a.indexOf(t)===i);if(!S.themes.length)S.themes=['classic'];if(!S.themes.includes(S.theme))S.theme=S.themes[0];
-const h=S.hi||{};S.hi={tier:Math.max(-1,Math.min(7,Math.floor(Number(h.tier)||-1))),mut:num(h.mut),ips:num(h.ips)};
-const a={};if(S.ach&&typeof S.ach==='object')for(const x of ACH)if(S.ach[x.id]===2)a[x.id]=2;S.ach=a;const po={},lim=Date.now()+3.6e6+1e4;for(const p of G.POTIONS){const v=Number(S.pot&&S.pot[p.id]);if(Number.isFinite(v)&&v>0)po[p.id]=Math.min(v,lim)}S.pot=po;
+const h=S.hi||{};S.hi={tier:Math.max(-1,Math.min(8,Math.floor(Number(h.tier)||-1))),mut:num(h.mut),ips:num(h.ips)};
+const a={};if(S.ach&&typeof S.ach==='object')for(const x of ACH)if(S.ach[x.id]===2)a[x.id]=2;S.ach=a;const po={},lim=Date.now()+3.6e6+1e4;for(const p of G.POTIONS){const v=Number(S.pot&&S.pot[p.id]);if(Number.isFinite(v)&&v>0)po[p.id]=Math.min(v,lim)}S.pot=po;const py=S.pity||{};S.pity={div:Math.floor(num(py.div,1e15)),sec:Math.floor(num(py.sec,1e15))};S.streak=Math.floor(num(S.streak,1e9));S.bestStreak=Math.floor(num(S.bestStreak,1e9));S.chests=Math.floor(num(S.chests,999));S.chestsOpened=Math.floor(num(S.chestsOpened,1e9));S.wheel={last:typeof (S.wheel&&S.wheel.last)==='string'?S.wheel.last.slice(0,10):''};const vv=S.vault||{};S.vault={inc:Math.floor(num(vv.inc,500)),luck:Math.floor(num(vv.luck,500))};
 const d=S.daily||{};S.daily={last:typeof d.last==='string'?d.last.slice(0,10):'',streak:Math.floor(num(d.streak,1e5))};
 const q=S.q||{};const pr={},cl={};for(const k of ['rolls','rare','epic','mut'])pr[k]=Math.floor(num(q.prog&&q.prog[k],1e9));for(const x of QPOOL)if(q.claimed&&q.claimed[x.id])cl[x.id]=1;
 S.q={day:typeof q.day==='string'?q.day.slice(0,10):'',prog:pr,claimed:cl};
 return S};
 const isCreator=S=>S.rank==='creator';G.isCreator=isCreator;
 G.CREATOR_LUCK=1e6;
+G.PITY_DIV=1e8;G.PITY_SEC=1e11;G.CREATOR_OMEGA_N=5e7;
+G.VAULT={inc:{n:'Vault: Income',e:'💰',d:'+50% points per second per level, kept through rebirth',base:1e10,mult:4},luck:{n:'Vault: Luck',e:'🍀',d:'+25% luck per level, kept through rebirth',base:1e11,mult:5}};
+G.vaultCost=(S,id)=>G.VAULT[id].base*Math.pow(G.VAULT[id].mult,S.vault[id]);
 G.nowFn=()=>Date.now();
 // World biomes rotate every 10 minutes for everyone.
 G.BIOME_MS=600000;
@@ -213,7 +221,7 @@ G.POTIONS=[
 {id:'sp',n:'Speed Potion',e:'⚡',d:'Rolls twice as fast',dur:300,cost:100,c:'#ffb02e'},
 {id:'in2',n:'Gold Potion',e:'🍯',d:'x2 points per second',dur:600,cost:150,c:'#ffd23f'}];
 const potOn=(S,id)=>(S.pot&&S.pot[id]||0)>G.nowFn();G.potOn=potOn;
-G.luck=S=>isCreator(S)?G.CREATOR_LUCK:(1+S.lv.luck)*(1+S.rebirths*.5)*G.biome(G.nowFn()).luck*(potOn(S,'lk2')?2:1)*(potOn(S,'lk5')?5:1);
+G.luck=S=>isCreator(S)?G.CREATOR_LUCK:(1+S.lv.luck)*(1+S.rebirths*.5)*G.biome(G.nowFn()).luck*(potOn(S,'lk2')?2:1)*(potOn(S,'lk5')?5:1)*(1+.25*S.vault.luck);
 G.cost=(S,u)=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
 G.delay=S=>Math.max(250,Math.round((900-S.lv.speed*80)*(potOn(S,'sp')?.5:1)));
 G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)/x.m);
@@ -224,8 +232,8 @@ G.oddsOfKey=k=>{const a=k.split('*'),n=ODDS[a[0]];return n?n*(a[1]&&MUT[a[1]]?MU
 G.CREATOR_SECRET_N=5e5;
 G.dist=function(S,themeId){const L=G.luck(S),th=THEMES[themeId];const rows=[];
 th.items.forEach((arr,ti)=>arr.forEach((it,j)=>rows.push({ti,j,it,N:ODDS[KT(themeId,ti,it[1])]})));
-const secret=rows.filter(r=>r.ti===7),boosted=rows.filter(r=>r.N>=BOOST_FROM&&r.ti<7),low=rows.filter(r=>r.N<BOOST_FROM);
-secret.forEach(r=>r.p=isCreator(S)?1/G.CREATOR_SECRET_N:1/r.N);let bs=secret.reduce((a,r)=>a+r.p,0);
+const secret=rows.filter(r=>r.ti>=7),boosted=rows.filter(r=>r.N>=BOOST_FROM&&r.ti<7),low=rows.filter(r=>r.N<BOOST_FROM);
+secret.forEach(r=>r.p=isCreator(S)?1/(r.ti===8?G.CREATOR_OMEGA_N:G.CREATOR_SECRET_N):1/r.N);let bs=secret.reduce((a,r)=>a+r.p,0);
 const cap=.9/boosted.length;
 boosted.forEach(r=>{r.p=L>=G.CREATOR_LUCK?cap:Math.min(L/r.N,cap);bs+=r.p});
 const lw=low.reduce((a,r)=>a+1/r.N,0);low.forEach(r=>r.p=(1-bs)*(1/r.N)/lw);
@@ -236,7 +244,7 @@ for(const r of rare){if(u<r.p)return r;u-=r.p}
 const low=rows.filter(r=>r.N<BOOST_FROM);let x=G.rnd()*low.reduce((a,r)=>a+r.p,0);
 for(const r of low){x-=r.p;if(x<0)return r}return low[0]};
 G.bonusM=S=>1+S.lv.bonus*.25;
-G.incM=S=>G.bonusM(S)*(1+S.rebirths)*G.biome(G.nowFn()).inc*(potOn(S,'in2')?2:1);
+G.incM=S=>G.bonusM(S)*(1+S.rebirths)*G.biome(G.nowFn()).inc*(potOn(S,'in2')?2:1)*(1+.5*S.vault.inc);
 G.income=S=>{let t=0;for(const k in S.found){const n=G.oddsOfKey(k);if(n)t+=n*S.found[k]}return t*G.incM(S)};
 G.rbAt=r=>5e7*Math.pow(5,r);
 G.rbCr=r=>Math.ceil(1000*Math.pow(3,r));
@@ -246,21 +254,60 @@ G.CREATOR_BATCH=1000;
 const dayStr=now=>new Date(now).toISOString().slice(0,10);G.dayStr=dayStr;
 G.ensureDay=(S,now)=>{if(S.q.day!==dayStr(now))S.q={day:dayStr(now),prog:{},claimed:{}}};
 G.todaysQuests=now=>{const n=Math.floor(now/864e5);return [0,2,4].map(o=>QPOOL[(n+o)%QPOOL.length])};
-G.claimable=(S,now)=>{let n=S.daily.last!==dayStr(now)?1:0;const q=S.q.day===dayStr(now)?S.q:{prog:{},claimed:{}};
+G.claimable=(S,now)=>{let n=(S.daily.last!==dayStr(now)?1:0)+(S.chests>0?1:0)+(G.wheelFree(S,now)?1:0);const q=S.q.day===dayStr(now)?S.q:{prog:{},claimed:{}};
 G.todaysQuests(now).forEach(x=>{if((q.prog[x.k]||0)>=x.n&&!q.claimed[x.id])n++});
 ACH.forEach(a=>{if(a.ok(S)&&S.ach[a.id]!==2)n++});return n};
 G.trackHi=S=>{S.ips=G.income(S);S.hi.ips=Math.max(S.hi.ips||0,S.ips)};
 const addProg=(S,k,now)=>{G.ensureDay(S,now);S.q.prog[k]=(S.q.prog[k]||0)+1};
 // ---- actions. Each returns {error} or {ok:true,...} and changes S in place.
+G.STREAK_BONUS={10:10,25:50,50:250,100:1000,250:5000};
+G.CHEST_ODDS=1/60;
 G.roll=function(S,now){
-const ti_th=S.theme,pk=G.pick(S,ti_th),ti=pk.ti,t=TB[ti],it=pk.it;
+const th=S.theme;S.pity.div++;S.pity.sec++;
+const forced=ti=>{const rows=G.dist(S,th).filter(r=>r.ti===ti);return rows[Math.floor(G.rnd()*rows.length)]};
+let pk,pity=null;
+if(S.pity.sec>=G.PITY_SEC){pk=forced(7);pity='secret'}else if(S.pity.div>=G.PITY_DIV){pk=forced(6);pity='divine'}else pk=G.pick(S,th);
+const ti=pk.ti,t=TB[ti],it=pk.it;
+if(ti>=6)S.pity.div=0;if(ti>=7)S.pity.sec=0;
 const gain=Math.ceil(t.v*G.bonusM(S));S.coins+=gain;S.rolls++;
-const mu=G.pickMut(S),k=KT(ti_th,ti,it[1])+(mu?'*'+mu.id:'');
+const mu=G.pickMut(S),k=KT(th,ti,it[1])+(mu?'*'+mu.id:'');
 const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
 S.hi.tier=Math.max(S.hi.tier,ti);if(mu)S.hi.mut=Math.max(S.hi.mut,mu.m);
 addProg(S,'rolls',now);if(ti>=2)addProg(S,'rare',now);if(ti>=3)addProg(S,'epic',now);if(mu)addProg(S,'mut',now);
-const drop=(G.CR_DROP[ti]||0)+(mu?G.MUT_DROP[mu.id]:0);S.credits+=drop;G.trackHi(S);
-return {ok:true,ti,j:pk.j,mu:mu?mu.id:null,isNew,gain,drop,odds:Math.round(1/pk.p),oddsE:Math.round(1/(pk.p*(mu?G.mutP(S,mu):1))),eff:pk.N*(mu?mu.m:1)}};
+let drop=(G.CR_DROP[ti]||0)+(mu?G.MUT_DROP[mu.id]:0);
+// lucky streak: consecutive non-Common pulls
+let streakBonus=0,streakCr=0;
+if(ti>=1){S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);streakBonus=Math.ceil(G.income(S)*Math.min(S.streak,100)*2);S.coins+=streakBonus;streakCr=G.STREAK_BONUS[S.streak]||0;drop+=streakCr}else S.streak=0;
+S.credits+=drop;
+let chest=false;if(ti>=3||G.rnd()<G.CHEST_ODDS){chest=true;S.chests=Math.min(999,S.chests+1)}
+G.trackHi(S);
+return {ok:true,ti,j:pk.j,mu:mu?mu.id:null,isNew,gain,drop,pity,chest,streak:S.streak,streakBonus,streakCr,odds:Math.round(1/pk.p),oddsE:Math.round(1/(pk.p*(mu?G.mutP(S,mu):1))),eff:pk.N*(mu?mu.m:1)}};
+G.openChest=function(S){if(S.chests<1)return {error:'No chests'};S.chests--;S.chestsOpened++;
+const u=G.rnd();let out;
+if(u<.5){const n=10+Math.floor(G.rnd()*51);S.credits+=n;out={kind:'credits',amount:n,label:n+' credits'}}
+else if(u<.7){const n=100+Math.floor(G.rnd()*201);S.credits+=n;out={kind:'credits',amount:n,label:n+' credits'}}
+else if(u<.85){const p=G.POTIONS[Math.floor(G.rnd()*G.POTIONS.length)],now=G.nowFn();S.pot[p.id]=Math.min(Math.max(now,S.pot[p.id]||0)+p.dur*1000,now+3.6e6);out={kind:'potion',label:p.e+' '+p.n+' ('+(p.dur/60)+' min)'}}
+else if(u<.97){const n=Math.max(1000,Math.ceil(G.income(S)*600));S.coins+=n;out={kind:'points',amount:n,label:'points (10 minutes of income)'}}
+else{S.credits+=2000;out={kind:'credits',amount:2000,label:'2,000 credits (JACKPOT chest)'}}
+G.trackHi(S);return Object.assign({ok:true},out)};
+G.WHEEL_COST=120;
+G.WHEEL=[
+{w:32,e:'💳',t:'c',v:20},{w:26,e:'💳',t:'c',v:50},{w:18,e:'💳',t:'c',v:100},{w:8,e:'💳',t:'c',v:250},
+{w:.3,e:'💎',t:'c',v:2000},{w:.05,e:'🎰',t:'c',v:20000},
+{w:6,e:'🧪',t:'p',v:'lk2'},{w:3,e:'⚗️',t:'p',v:'lk5'},{w:3,e:'⚡',t:'p',v:'sp'},{w:3.5,e:'🍯',t:'p',v:'in2'},{w:.15,e:'💰',t:'s',v:1800}];
+G.wheelFree=(S,now)=>S.wheel.last!==dayStr(now);
+G.spinWheel=function(S,now){const free=G.wheelFree(S,now);
+if(free)S.wheel.last=dayStr(now);else if(!isCreator(S)){if(S.credits<G.WHEEL_COST)return {error:'Not enough credits'};S.credits-=G.WHEEL_COST}
+let x=G.rnd()*100,pz=G.WHEEL[0];for(const w of G.WHEEL){if(x<w.w){pz=w;break}x-=w.w}
+let label;
+if(pz.t==='c'){S.credits+=pz.v;label=pz.v.toLocaleString()+' credits'+(pz.v>=2000?' - JACKPOT!':'')}
+else if(pz.t==='p'){const p=G.POTIONS.find(y=>y.id===pz.v),n=G.nowFn();S.pot[p.id]=Math.min(Math.max(n,S.pot[p.id]||0)+p.dur*1000,n+3.6e6);label=p.e+' '+p.n}
+else{const n=Math.max(1000,Math.ceil(G.income(S)*pz.v));S.coins+=n;label='points (30 minutes of income)'}
+G.trackHi(S);return {ok:true,prize:G.WHEEL.indexOf(pz),label,free}};
+G.buyVault=function(S,id,max){if(!G.VAULT[id])return {error:'Unknown'};let n=0;
+const lim=max?200:1;
+while(n<lim&&S.vault[id]<500){if(isCreator(S)){S.vault[id]++;n++;continue}const c=G.vaultCost(S,id);if(S.coins<c)break;S.coins-=c;S.vault[id]++;n++}
+if(!n)return {error:'Not enough points'};G.trackHi(S);return {ok:true,n}};
 G.upgrade=function(S,id){let n=1;if(id==='luck10'){id='luck';n=10}
 const u=UPS.find(x=>x.id===id);if(!u)return {error:'Unknown upgrade'};
 if(isCreator(S)){S.lv[id]+=n;return {ok:true}}

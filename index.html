@@ -167,6 +167,7 @@ body.shake{animation:fxshake .45s 3}
 <div class="iname" id="iname">Ready to roll</div>
 <div class="irar" id="irar"></div>
 <div class="iodds" id="iodds"></div>
+<div class="iodds" id="extra" style="font-size:11px;margin-top:4px"></div>
 </div>
 <div class="btns">
 <button id="roll">ROLL</button>
@@ -186,6 +187,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <div class="avgrid" id="avshop"></div>
 <h2>Potions <small style="font-size:11px;color:var(--mut);font-weight:400">bought with credits · timers stack</small></h2>
 <div id="potions"></div>
+<h2>Vault <small style="font-size:11px;color:var(--mut);font-weight:400">for big spenders · permanent</small></h2>
+<div id="vault"></div>
 <h2>Upgrades</h2>
 <div id="ups"></div>
 <h2>Collections</h2>
@@ -321,7 +324,7 @@ function fmt(n){for(const [v,s] of SUF)if(n>=v)return (n/v).toFixed(2)+s;return 
 let busy=false,autoOn=false,timer=null;
 let AUTOSET={tier:3,mut:true};
 try{const x=JSON.parse(localStorage.getItem('rof_auto'));if(x&&typeof x.tier==='number')AUTOSET={tier:Math.max(-1,Math.min(7,x.tier|0)),mut:!!x.mut}}catch(e){}
-function initAutoSet(){const sel=$('autotier');sel.innerHTML='<option value="-1">Never stop</option>'+TB.map((t,i)=>'<option value="'+i+'">'+t.n+(i===7?' (Secret)':'')+'</option>').join('');sel.value=AUTOSET.tier;$('automut').checked=AUTOSET.mut;
+function initAutoSet(){const sel=$('autotier');sel.innerHTML='<option value="-1">Never stop</option>'+TB.map((t,i)=>'<option value="'+i+'">'+t.n+(i===7?' (Secret)':i===8?' (Omega)':'')+'</option>').join('');sel.value=AUTOSET.tier;$('automut').checked=AUTOSET.mut;
 const sv=()=>{AUTOSET={tier:+sel.value,mut:$('automut').checked};try{localStorage.setItem('rof_auto',JSON.stringify(AUTOSET))}catch(e){}};sel.onchange=sv;$('automut').onchange=sv}
 const POTIONS=G.POTIONS;
 const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
@@ -334,6 +337,11 @@ el.style.borderColor=b.c;el.style.boxShadow='0 0 14px '+b.c+(b.id==='clear'?'00'
 el.innerHTML='<div><b style="color:'+b.c+'">'+b.e+' '+b.n+'</b> <span style="color:var(--mut)">· luck x'+b.luck+' · points x'+b.inc+'</span></div><b>'+mmss(b.end-Date.now())+'</b>'
 +(act2.length?'<div class="pchips" style="flex-basis:100%;margin:0">'+act2.map(p=>'<span class="pchip" style="border-color:'+p.c+';color:'+p.c+'">'+p.e+' '+mmss(S.pot[p.id]-Date.now())+'</span>').join('')+'</div>':'');
 el.style.flexWrap='wrap'}
+function renderExtra(){const el=$('extra');if(!el)return;el.textContent='🔥 Streak '+S.streak+' (best '+S.bestStreak+') · 🎁 '+S.chests+' · Pity: Divine '+fmt(S.pity.div)+'/'+fmt(G.PITY_DIV)+' · Secret '+fmt(S.pity.sec)+'/'+fmt(G.PITY_SEC)}
+let vaultSig='';
+function renderVault(){const el=$('vault');if(!el)return;const sig=S.vault.inc+'|'+S.vault.luck+'|'+Math.floor(Math.log10(S.coins+1)*4)+(isCreator()?1:0);if(sig===vaultSig)return;vaultSig=sig;
+el.innerHTML=Object.entries(G.VAULT).map(([id,v])=>{const c=G.vaultCost(S,id),ok=isCreator()||S.coins>=c;return '<div class="up"><div><b>'+v.e+' '+v.n+' Lv '+S.vault[id]+'</b><small>'+v.d+'</small></div><span style="display:flex;gap:6px"><button data-v="'+id+'" '+(ok?'':'disabled')+'>'+(isCreator()?'FREE':'🪙 '+fmt(c))+'</button><button data-vm="'+id+'" '+(ok?'':'disabled')+'>Max</button></span></div>'}).join('');
+el.querySelectorAll('[data-v],[data-vm]').forEach(b=>b.onclick=async()=>{const j=await act('vault/buy',{id:b.dataset.v||b.dataset.vm,max:!!b.dataset.vm});if(!j.error)SFX.buy();vaultSig='';render()})}
 let potSig='';
 function renderPotions(){
 const sig=Math.min(S.credits,1e9)+'|'+(isCreator()?1:0)+'|'+POTIONS.map(p=>Math.floor((S.pot[p.id]||0)/1000)).join();if(sig===potSig&&!(S.pot&&Object.keys(S.pot).length))return;potSig=sig;
@@ -390,7 +398,7 @@ if(j.ver>=VER){S=j.state;VER=j.ver}
 $('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').offsetWidth;$('emoji').classList.add('pop');
 $('iname').textContent=(mu?mu.i+' '+mu.n+' ':'')+it[1]+(isNew?(mu?' (NEW MUTATION!)':' (NEW!)'):'');
 $('irar').textContent=t.n.toUpperCase()+'  ·  '+(it[2]?it[2]+'  ·  ':'')+'OVR '+rating(eff)+(mu?'  ·  '+mu.n.toUpperCase()+' x'+mu.m.toLocaleString():'');$('irar').style.color=t.c;
-$('iodds').textContent='1 in '+oddsE.toLocaleString()+'  ·  +'+fmt(eff*incM())+'/sec  ·  +'+fmt(gain)+' points'+(drop?'  ·  +'+fmt(drop)+' credits':'');
+$('iodds').textContent='1 in '+oddsE.toLocaleString()+'  ·  +'+fmt(eff*incM())+'/sec  ·  +'+fmt(gain)+' points'+(drop?'  ·  +'+fmt(drop)+' credits':'')+(r.streakBonus?'  ·  🔥 streak x'+r.streak+' +'+fmt(r.streakBonus)+' points':'')+(r.chest?'  ·  🎁 chest!':'')+(r.pity?'  ·  🎯 PITY '+r.pity.toUpperCase()+'!':'');
 st.style.borderColor=t.c;st.style.background=ti>=2?'linear-gradient(160deg,'+t.c+'33,var(--panel) 70%)':'';st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
 busy=false;$('roll').disabled=false;
 SFX.reveal(ti);if(mu)SFX.mut(MUTS.indexOf(mu));
@@ -549,6 +557,9 @@ const can=canRb(),avail=S.daily.last!==todayStr(),ns=S.daily.last===yestStr()?S.
 let h='<h2>Rebirth</h2><div class="box"><b>Rebirths: '+S.rebirths+'</b><div class="msg" style="word-break:normal">Each rebirth gives <b>+100% income</b> and <b>+50% luck</b> for good, and 300 × your rebirth number in credits. You can pay with points or credits. It resets your points, upgrades (except Auto-Roll) and card collection. You keep credits, avatars, collections and achievements.</div>'+
 '<div class="msg" style="word-break:normal">Now: income x'+(1+S.rebirths)+', luck bonus x'+(1+S.rebirths*.5)+' → next: income x'+(2+S.rebirths)+', luck bonus x'+(1.5+S.rebirths*.5)+'</div>'+
 '<div class="msg" id="rbprog" style="word-break:normal">'+rbTxt()+'</div><div class="row"><button id="rbbtn" '+(can?'':'disabled')+' style="background:#7a1fd1;font-weight:700">'+(S.rbSure===1?'Tap again to confirm':'Rebirth +1')+'</button><button id="rbmax" '+(can?'':'disabled')+' style="background:#a31fd1;font-weight:700">'+(S.rbSure===2?'Tap again to confirm':'Max +'+Math.max(1,G.rebirthCount(S)))+'</button></div></div>';
+const wf=G.wheelFree(S,Date.now());
+h+='<h2>Mystery chests</h2><div class="box"><b>🎁 '+S.chests+' chest'+(S.chests===1?'':'s')+'</b><div class="msg" style="word-break:normal">Chests drop sometimes while rolling (always on Epic or better). Credits, potions or points inside. Opened: '+S.chestsOpened+'</div><div class="row"><button id="chbtn" '+(S.chests?'':'disabled')+'>Open chest</button><button id="chall" '+(S.chests>1?'':'disabled')+'>Open all</button></div><div class="msg" id="chmsg"></div></div>'+
+'<h2>Jackpot wheel</h2><div class="box"><div style="font-size:34px;text-align:center" id="whl">🎰</div><div class="msg" style="word-break:normal">Prizes: credits up to 20,000, potions, points. One free spin a day, then '+G.WHEEL_COST+' credits.</div><div class="row"><button id="whbtn">'+(wf?'FREE spin':isCreator()?'Spin (free)':'Spin 💳 '+G.WHEEL_COST)+'</button></div><div class="msg" id="whmsg"></div></div>';
 h+='<h2>Daily bonus</h2><div class="box"><b>Streak: '+S.daily.streak+' day'+(S.daily.streak===1?'':'s')+'</b><div class="msg" style="word-break:normal">Come back every day: +50 credits per streak day, up to 500.</div><div class="row"><button id="dbtn" '+(avail?'':'disabled')+'>'+(avail?'Claim +'+rew+' credits':'Come back tomorrow')+'</button></div></div>';
 h+='<h2>Daily quests</h2>'+todaysQuests().map(q=>{const p=Math.min(q.n,S.q.prog[q.k]||0),done=p>=q.n,cl=S.q.claimed[q.id];
 return '<div class="up"><div><b>'+q.t+'</b><small>'+p+' / '+q.n+' · +'+q.r+' credits</small></div><button data-q="'+q.id+'" '+(done&&!cl?'':'disabled')+'>'+(cl?'Done':done?'Claim':'…')+'</button></div>'}).join('');
@@ -557,6 +568,12 @@ h+='<h2>Achievements ('+done.length+'/'+ACH.length+')</h2>'+ACH.slice().sort((a,
 return '<div class="up" style="'+(ok?'':'opacity:.55')+'"><div><b>'+(cl?'✅ ':ok?'🎁 ':'🔒 ')+a.n+'</b><small>'+a.d+' · +'+fmt(a.r)+' credits</small></div><button data-a="'+a.id+'" '+(ok&&!cl?'':'disabled')+'>'+(cl?'Done':ok?'Claim':'Locked')+'</button></div>'}).join('');
 const g=$('goals');g.innerHTML=h;
 const rbGo=(m)=>{if(S.rbSure!==m){S.rbSure=m;renderGoals(true);setTimeout(()=>{S.rbSure=0;if(curPage==='goals')renderGoals(true)},4000);return}S.rbSure=0;doRebirth(m===2)};$('rbbtn').onclick=()=>rbGo(1);$('rbmax').onclick=()=>rbGo(2);
+$('chbtn').onclick=async()=>{const j=await act('chest/open');$('chmsg').textContent=j.error||'🎁 You got '+j.label+'!';if(!j.error)SFX.buy();render();renderGoals(true);if(!j.error)$('chmsg').textContent='🎁 You got '+j.label+'!'};
+$('chall').onclick=async()=>{let n=0,cr=0;const s0=S.chests;for(let i=0;i<s0;i++){const j=await act('chest/open');if(j.error)break;n++}SFX.buy();render();renderGoals(true);$('chmsg').textContent='Opened '+n+' chests!'};
+$('whbtn').onclick=async()=>{const b=$('whbtn');b.disabled=true;const em=G.WHEEL.map(w=>w.e),w=$('whl');let k=0;const iv=setInterval(()=>{w.textContent=em[k++%em.length];SFX.tick()},90);
+const j=await act('wheel/spin');await new Promise(r=>setTimeout(r,1300));clearInterval(iv);
+if(j.error){w.textContent='🎰';$('whmsg').textContent=j.error;b.disabled=false;return}
+w.textContent=G.WHEEL[j.prize].e;SFX.reveal(j.prize>=4&&j.prize<=5?6:3);render();renderGoals(true);$('whl').textContent=G.WHEEL[j.prize].e;$('whmsg').textContent='You won '+j.label+'!'};
 $('dbtn').onclick=async()=>{const j=await act('daily');if(!j.error)SFX.buy();render();renderGoals(true)};
 g.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const j=await act('quest/claim',{id:b.dataset.q});if(!j.error)SFX.buy();render();renderGoals(true)});
 g.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const j=await act('ach/claim',{id:b.dataset.a});if(!j.error)SFX.buy();render();renderGoals(true)})}
@@ -569,7 +586,7 @@ el.innerHTML=sec('Top earners (points per second)',d.ips,v=>'+'+fmt(v)+'/s',d.me
 sec('Rarest pulls',d.rare,v=>{const t=Math.floor(v/1e6)-1,m=v%1e6,mu=MUTS.find(x=>x.m===m);return (mu?mu.i+' ':'')+TB[t].n},d.me.rare);
 ranksT=setTimeout(loadRanks,20000)}
 
-function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('stage').style.boxShadow='none';$('stage').style.background='';$('stage').style.borderColor=''}
+function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('extra').textContent='';$('stage').style.boxShadow='none';$('stage').style.background='';$('stage').style.borderColor=''}
 function renderThemes(){
 const sig=S.themes.join()+'|'+S.theme+'|'+(isCreator()?1:0);if(sig===themeSig)return;themeSig=sig;
 const el=$('themebar'),locked=Object.keys(THEMES).filter(t=>!S.themes.includes(t));
@@ -580,7 +597,7 @@ el.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>showPage('shop'));
 if($('thbtn'))$('thbtn').onclick=async()=>{if(busy)return;const j=await act('theme/unlock',{id:$('thadd').value});if(j.error){$('thmsg').textContent=j.error;return}resetStage();render();renderStaff()}}
 function render(){
 const r=rk();
-renderAvatars();renderPotions();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
+renderAvatars();renderPotions();renderVault();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();
@@ -604,7 +621,7 @@ const lvl=ti>=7||(mu&&mu.m>=20000)?4:ti===6||(mu&&mu.m>=2000)?3:ti===5||(mu&&mu.
 f.className='l'+lvl;f.style.setProperty('--c',t.c);
 const cols=['#ffb02e','#ff4d6d','#4aa8ff','#5ee08a','#b36bff','#fff'];let ps='';
 for(let i=0;i<Math.min(lvl,3)*34+(lvl===4?60:0);i++){const a=Math.random()*6.283,d=120+Math.random()*(lvl*160);ps+='<span class="p" style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d)+'px;--d:'+(1.2+Math.random()*1.4).toFixed(2)+'s;background:'+(lvl>=3?cols[i%6]:t.c)+'"></span>'}
-f.innerHTML='<div class="rays"></div>'+ps+(lvl>=2?'<div class="flash"></div>':'')+(lvl===4?'<div class="glitch"></div>':'')+'<div class="fxcard"><div class="fxt">'+(ti>=7?'🕳️ SECRET PULL 🕳️':mu&&lvl>=3&&ti<6?mu.i+' '+mu.n.toUpperCase()+' MUTATION '+mu.i:lvl>=3?'✨ DIVINE PULL ✨':lvl===2?'🔥 MYTHIC PULL 🔥':'⭐ '+(ti>=3?t.n.toUpperCase():(mu?mu.n.toUpperCase():''))+' PULL ⭐')+'</div><div class="fxe">'+it[0]+'</div><div class="fxn">'+(mu?mu.i+' '+mu.n+' ':'')+esc(it[1])+'</div><div class="fxs">'+pos+'OVR '+rating(eff)+(mu?' · '+mu.n+' ×'+mu.m.toLocaleString():'')+'</div><div class="fxi">1 in '+oddsE.toLocaleString()+' · +'+fmt(eff*incM())+'/sec</div>'+(auto?'<div class="fxi">⏹ Auto-roll stopped</div>':'')+'<div class="fxh">tap to continue</div></div>';
+f.innerHTML='<div class="rays"></div>'+ps+(lvl>=2?'<div class="flash"></div>':'')+(lvl===4?'<div class="glitch"></div>':'')+'<div class="fxcard"><div class="fxt">'+(ti>=8?'🔱 OMEGA PULL 🔱':ti>=7?'🕳️ SECRET PULL 🕳️':mu&&lvl>=3&&ti<6?mu.i+' '+mu.n.toUpperCase()+' MUTATION '+mu.i:lvl>=3?'✨ DIVINE PULL ✨':lvl===2?'🔥 MYTHIC PULL 🔥':'⭐ '+(ti>=3?t.n.toUpperCase():(mu?mu.n.toUpperCase():''))+' PULL ⭐')+'</div><div class="fxe">'+it[0]+'</div><div class="fxn">'+(mu?mu.i+' '+mu.n+' ':'')+esc(it[1])+'</div><div class="fxs">'+pos+'OVR '+rating(eff)+(mu?' · '+mu.n+' ×'+mu.m.toLocaleString():'')+'</div><div class="fxi">1 in '+oddsE.toLocaleString()+' · +'+fmt(eff*incM())+'/sec</div>'+(auto?'<div class="fxi">⏹ Auto-roll stopped</div>':'')+'<div class="fxh">tap to continue</div></div>';
 f.style.display='flex';if(lvl>=2)document.body.classList.add('shake');
 $('stage').classList.remove('hit');void $('stage').offsetWidth;$('stage').classList.add('hit');
 clearTimeout(fxT);fxT=setTimeout(closeFx,lvl===4?12000:lvl===3?9000:lvl===2?4500:3000)}
