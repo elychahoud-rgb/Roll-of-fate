@@ -122,7 +122,7 @@ const UPS=G.UPS=[
 {id:'luck',name:'Luck',desc:'Luck level = luck multiplier (Lv 3 = x3)',base:15,mult:1.3,max:99},
 {id:'speed',name:'Roll Speed',desc:'Faster rolls',base:25,mult:1.8,max:8},
 {id:'bonus',name:'Coin Bonus',desc:'+25% coins per level',base:40,mult:1.7,max:20},
-{id:'auto',name:'Auto-Roll',desc:'Unlocks auto-roll',base:150,mult:1,max:1}
+{id:'auto',name:'Auto-Roll',desc:'Unlocks auto-roll',base:2000000,mult:1,max:1}
 ];
 G.RANKS={admin:{n:'Admin',cap:5e6,c:'#4aa8ff'},headadmin:{n:'Head Admin',cap:5e7,c:'#b36bff'},owner:{n:'Owner',cap:1e8,c:'#ff4d6d'},creator:{n:'Creator',cap:Infinity,c:'#ffb02e'}};
 G.GIFT_CAP=500000;
