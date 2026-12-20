@@ -158,7 +158,7 @@ const ACTIONS = {
     if (!sg || sg.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sg), Buffer.from(want))) return bad;
     const [type, val, nc] = p.split('|');
     if (db.codes[nc]) return { error: 'That code was already used.' };
-    if (type === 'c') { const n = Math.floor(+val); if (!(n > 0 && n < 1e12)) return bad; S.credits += n; db.codes[nc] = c.u.name; return { ok: true, msg: 'Got ' + n.toLocaleString() + ' credits!' }; }
+    if (type === 'c') { const n = Math.floor(+val); if (!(n > 0 && n < 1e18)) return bad; S.credits += n; db.codes[nc] = c.u.name; return { ok: true, msg: 'Got ' + n.toLocaleString() + ' credits!' }; }
     if (type === 'r' && G.RANKS[val] && val !== 'creator') { S.rank = val; db.codes[nc] = c.u.name; return { ok: true, msg: 'You are now ' + G.RANKS[val].n + '!' }; }
     return bad;
   },
@@ -186,12 +186,12 @@ const ACTIONS = {
     }
     const n = Math.floor(+b.val); if (!(n > 0)) return { error: 'Enter an amount.' };
     if (S.rank !== 'creator' && n > G.GIFT_CAP) return { error: 'Your limit is ' + G.GIFT_CAP.toLocaleString() + ' credits per gift code.' };
-    if (n > 1e12) return { error: 'Too big' };
+    if (n > 1e18) return { error: 'Too big' };
     return { ok: true, code: makeGift('c', n) };
   },
   'staff/self': (S, b) => {
     if (S.rank !== 'creator') return { error: 'Creator only' };
-    const n = Math.floor(+b.amount); if (!(n > 0 && n < 1e12)) return { error: 'Enter an amount.' };
+    const n = Math.floor(+b.amount); if (!(n > 0 && n < 1e18)) return { error: 'Enter an amount.' };
     S.credits += n; return { ok: true };
   },
   'staff/item': (S, b) => {
