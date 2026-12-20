@@ -220,11 +220,15 @@ G.POTIONS=[
 {id:'lk5',n:'Mega Luck Potion',e:'⚗️',d:'x5 luck',dur:300,cost:300,c:'#4aa8ff'},
 {id:'sp',n:'Speed Potion',e:'⚡',d:'Rolls twice as fast',dur:300,cost:100,c:'#ffb02e'},
 {id:'in2',n:'Gold Potion',e:'🍯',d:'x2 points per second',dur:600,cost:150,c:'#ffd23f'}];
+// One potion per mutation: x10 chance for that mutation while active.
+G.BASE_POTIONS=G.POTIONS.length;
+const MPC={shiny:80,golden:200,diamond:500,rainbow:1500,cosmic:5000};
+MUTS.slice().reverse().forEach(x=>G.POTIONS.push({id:'mt_'+x.id,n:x.n+' Potion',e:x.i,d:'x10 chance of '+x.n+' mutations',dur:300,cost:MPC[x.id],c:x.c,mut:x.id}));
 const potOn=(S,id)=>(S.pot&&S.pot[id]||0)>G.nowFn();G.potOn=potOn;
 G.luck=S=>isCreator(S)?G.CREATOR_LUCK:(1+S.lv.luck)*(1+S.rebirths*.5)*G.biome(G.nowFn()).luck*(potOn(S,'lk2')?2:1)*(potOn(S,'lk5')?5:1)*(1+.25*S.vault.luck);
 G.cost=(S,u)=>Math.floor(u.base*Math.pow(u.mult,S.lv[u.id]));
 G.delay=S=>Math.max(250,Math.round((900-S.lv.speed*80)*(potOn(S,'sp')?.5:1)));
-G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)/x.m);
+G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)*(potOn(S,'mt_'+x.id)?10:1)/x.m);
 G.pickMut=S=>{let u=G.rnd();for(const x of MUTS){const p=G.mutP(S,x);if(u<p)return x;u-=p}return null};
 G.baseKey=k=>k.split('*')[0];
 G.oddsOfKey=k=>{const a=k.split('*'),n=ODDS[a[0]];return n?n*(a[1]&&MUT[a[1]]?MUT[a[1]].m:1):0};
@@ -286,7 +290,7 @@ G.openChest=function(S){if(S.chests<1)return {error:'No chests'};S.chests--;S.ch
 const u=G.rnd();let out;
 if(u<.5){const n=10+Math.floor(G.rnd()*51);S.credits+=n;out={kind:'credits',amount:n,label:n+' credits'}}
 else if(u<.7){const n=100+Math.floor(G.rnd()*201);S.credits+=n;out={kind:'credits',amount:n,label:n+' credits'}}
-else if(u<.85){const p=G.POTIONS[Math.floor(G.rnd()*G.POTIONS.length)],now=G.nowFn();S.pot[p.id]=Math.min(Math.max(now,S.pot[p.id]||0)+p.dur*1000,now+3.6e6);out={kind:'potion',label:p.e+' '+p.n+' ('+(p.dur/60)+' min)'}}
+else if(u<.85){const p=G.POTIONS[Math.floor(G.rnd()*G.BASE_POTIONS)],now=G.nowFn();S.pot[p.id]=Math.min(Math.max(now,S.pot[p.id]||0)+p.dur*1000,now+3.6e6);out={kind:'potion',label:p.e+' '+p.n+' ('+(p.dur/60)+' min)'}}
 else if(u<.97){const n=Math.max(1000,Math.ceil(G.income(S)*600));S.coins+=n;out={kind:'points',amount:n,label:'points (10 minutes of income)'}}
 else{S.credits+=2000;out={kind:'credits',amount:2000,label:'2,000 credits (JACKPOT chest)'}}
 G.trackHi(S);return Object.assign({ok:true},out)};
