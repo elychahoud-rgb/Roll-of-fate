@@ -10,9 +10,13 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#toasts{position:fixed;top:8px;left:8px;right:8px;z-index:200;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{pointer-events:auto;background:#232748;border:1px solid #7c5cff;border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 24px #000a;animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body>
+<div id="toasts"></div>
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
 h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
@@ -424,10 +428,20 @@ if(!r.ok){const e=new Error(j.error||('Error '+r.status));e.status=r.status;thro
 return j}
 function setToken(t){TOKEN=t;try{t?localStorage.setItem('rof_tok',t):localStorage.removeItem('rof_tok')}catch(e){}
 clearInterval(pollT);ME=null;if(t)pollT=setInterval(()=>loadMe(false),8000)}
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;d.onclick=()=>{d.remove();showPage('social')};$('toasts').appendChild(d);try{SFX.buy()}catch(e){}setTimeout(()=>d.remove(),7000)}
+function notify(prev,m){if(!prev||prev.user!==m.user)return;
+m.incoming.filter(n=>!prev.incoming.includes(n)).forEach(n=>toast('👥 '+n+' sent you a friend request'));
+m.friends.filter(n=>!prev.friends.includes(n)).forEach(n=>toast('🤝 '+n+' is now your friend'));
+const pp=new Set(prev.trades.map(t=>t.id+':'+t.status));
+m.trades.forEach(t=>{if(pp.has(t.id+':'+t.status))return;
+if(!t.mine&&t.status==='pending')toast('🔄 '+t.from+' sent you a trade offer');
+else if(t.mine&&t.status==='accepted')toast('✅ '+t.to+' accepted your trade');
+else if(t.mine&&t.status==='declined')toast('❌ '+t.to+' declined your trade');
+else if(!t.mine&&t.status==='cancelled')toast('🚫 '+t.from+' cancelled a trade offer')})}
 async function loadMe(apply){
 if(!TOKEN)return;
 try{
-const m=await api('me');ME=m;
+const m=await api('me');const prevMe=ME;ME=m;notify(prevMe,m);
 if(!busy&&(apply||m.ver>VER)){S=m.state;VER=m.ver;setTheme(S.theme);render();renderStaff()}
 renderAll()}catch(e){}}
 function renderAll(){renderGate();renderAcct();renderFriends();renderTrade();
