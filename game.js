@@ -10,12 +10,12 @@ const TB=G.TB;
 const THEMES={
 classic:{n:'Classic',e:'🎲',items:[
 [['🪨','Pebble'],['🍂','Dry Leaf'],['🥄','Old Spoon'],['🧦','Lost Sock']],
-[['🍀','Clover'],['🐚','Seashell'],['🔑','Rusty Key'],['🪶','Feather']],
+[['🍀','Clover'],['🐚','Seashell'],['🔑','Rusty Key']],
 [['💎','Sapphire'],['🦊','Fox Spirit'],['🗡️','Hero Blade']],
 [['🐉','Baby Dragon'],['🔮','Oracle Orb'],['👑','Lost Crown']],
-[['🌋','Magma Heart'],['🦄','Unicorn'],['⚡','Storm Core']],
+[['🌋','Magma Heart'],['🦄','Unicorn']],
 [['🌌','Galaxy Shard'],['☄️','Comet Soul']],
-[['✨','The Origin']],
+[['✨','The Origin'],['🌠','Star Born']],
 [['🕳️','The Void']]]},
 football:{n:'Football Cards',e:'⚽',items:[
 [['🧤','Bobby Fumbleton','GK'],['🦵','Ted Trippington','CB'],['🐢','Slow Sam Pellett','LB'],['🪑','Gary Benchwood','CM']],
@@ -112,10 +112,10 @@ Object.values(THEMES).forEach(t=>{t.items.push([['🔱','Omega Entity']])});
 G.THEMES=THEMES;
 const THEME_COST=G.THEME_COST=1000;
 const KT=G.KT=(th,ti,name)=>th==='classic'?ti+'-'+name:th+'.'+ti+'-'+name;
-const NR=G.NR=[[2,8],[20,100],[500,5000],[30000,300000],[2e6,2e7],[1e8,5e8],[7e8,1e9],[5e11,5e11],[1e39,1e39]];
-const sig=x=>{const e=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.round(x/e)*e};
+// Every card of the same rarity has the same odds and the same points per second, in every collection.
+const TIER_N=G.TIER_N=[4,45,1500,100000,6e6,2e8,8e8,5e11,1e39];
 const ODDS=G.ODDS={};
-Object.entries(THEMES).forEach(([id,th])=>th.items.forEach((arr,ti)=>arr.forEach((it,j)=>{const lo=NR[ti][0],hi=NR[ti][1],m=arr.length;ODDS[KT(id,ti,it[1])]=sig(lo*Math.pow(hi/lo,m>1?j/(m-1):1))})));
+Object.entries(THEMES).forEach(([id,th])=>th.items.forEach((arr,ti)=>arr.forEach(it=>{ODDS[KT(id,ti,it[1])]=TIER_N[ti]})));
 const BOOST_FROM=G.BOOST_FROM=500;
 G.rating=N=>Math.min(100,Math.round(40+59*Math.log10(N)/9));
 const UPS=G.UPS=[

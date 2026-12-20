@@ -294,7 +294,7 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 
 <script src="/game.js"></script>
 <script>
-const {TB,THEMES,THEME_COST,KT,NR,ODDS,rating,UPS,AVATARS,AV,MUTS,MUT,CR_DROP,MUT_DROP,QPOOL,ACH,RANKS,GIFT_CAP}=G;
+const {TB,THEMES,THEME_COST,KT,ODDS,rating,UPS,AVATARS,AV,MUTS,MUT,CR_DROP,MUT_DROP,QPOOL,ACH,RANKS,GIFT_CAP}=G;
 let TIERS=[],CUR='classic';
 function setTheme(id){if(!THEMES[id])id='classic';CUR=id;TIERS=TB.map((b,i)=>Object.assign({},b,{items:THEMES[id].items[i]}))}
 const K=(ti,name)=>KT(CUR,ti,name);
