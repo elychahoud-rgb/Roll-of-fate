@@ -14,6 +14,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans
 .toast{pointer-events:auto;background:#232748;border:1px solid #7c5cff;border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 24px #000a;animation:tin .25s ease-out}
 @keyframes tin{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
 </style>
+<style>#themeshop select{font:inherit;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px}#themeshop button{background:#7c5cff;color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600}#themeshop button:disabled{opacity:.5}</style>
 </head>
 <body>
 <div id="toasts"></div>
@@ -324,7 +325,7 @@ const mutP=x=>G.mutP(S,x);
 const baseKey=G.baseKey,oddsOfKey=G.oddsOfKey;
 const bonusM=()=>G.bonusM(S),incM=()=>G.incM(S),income=()=>G.income(S);
 const SUF=[[1e33,'Dc'],[1e30,'No'],[1e27,'Oc'],[1e24,'Sp'],[1e21,'Sx'],[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'M']];
-function fmt(n){for(const [v,s] of SUF)if(n>=v)return (n/v).toFixed(2)+s;return n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
+function fmt(n){if(n>=1e36)return n.toExponential(2).replace('e+','e');for(const [v,s] of SUF)if(n>=v)return (n/v).toFixed(2)+s;return n>=1e4?(n/1e3).toFixed(1)+'K':Math.floor(n)}
 let busy=false,autoOn=false,timer=null;
 let AUTOSET={tier:3,mut:true};
 try{const x=JSON.parse(localStorage.getItem('rof_auto'));if(x&&typeof x.tier==='number')AUTOSET={tier:Math.max(-1,Math.min(7,x.tier|0)),mut:!!x.mut}}catch(e){}
