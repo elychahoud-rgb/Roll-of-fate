@@ -18,9 +18,17 @@ body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,sans
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0f0a1f">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Roll of Fate">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 <div id="toasts"></div>
+<div id="install" hidden></div>
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
 h1{font-size:20px;margin:4px 0 12px;letter-spacing:.5px}
@@ -720,5 +728,32 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .toast{background:#241848;border-color:var(--gold)}
 ::-webkit-scrollbar{width:0;height:0}
 </style>
+<style>
+#install{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:150;background:linear-gradient(180deg,#2b1d58,#1a1233);border:1px solid #f6c45388;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px #000b;display:flex;gap:12px;align-items:center;animation:tin .3s ease-out}
+#install[hidden]{display:none}
+#install img{width:46px;height:46px;border-radius:11px;flex:none}
+#install .it{flex:1;min-width:0;font-size:13px;line-height:1.3}
+#install .it b{display:block;font-family:var(--disp);font-weight:400;font-size:16px;color:var(--gold2)}
+#install button{border:0;border-radius:11px;padding:9px 14px;font:inherit;font-weight:700;color:#2b1700;background:linear-gradient(180deg,#ffe9a8,#f6c453);box-shadow:0 3px 0 #9b6a12}
+#install .x{background:none;box-shadow:none;color:var(--mut);padding:6px 8px;font-weight:400}
+</style>
+<script>
+// Offer to install the game as a home-screen app.
+(function(){
+var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+if(standalone)return;
+var KEY='rof_install_dismissed',box=document.getElementById('install'),dp=null;
+function dismissed(){try{var t=+localStorage.getItem(KEY)||0;return Date.now()-t<3*864e5}catch(e){return false}}
+function hide(remember){box.hidden=true;if(remember)try{localStorage.setItem(KEY,String(Date.now()))}catch(e){}}
+function show(html,onGo){box.innerHTML='<img src="/icon-192.png" alt=""><div class="it">'+html+'</div>'+(onGo?'<button id="igo">Install</button>':'')+'<button class="x" id="ix" aria-label="Close">Not now</button>';
+box.hidden=false;document.getElementById('ix').onclick=function(){hide(true)};if(onGo)document.getElementById('igo').onclick=onGo}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(dismissed())return;
+setTimeout(function(){show('<b>Install Roll of Fate</b>Add it to your home screen to play like an app.',function(){hide(false);dp.prompt();dp.userChoice.finally(function(){dp=null})})},2500)});
+window.addEventListener('appinstalled',function(){hide(false);dp=null});
+var ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&!dismissed()&&/safari/i.test(ua)&&!/crios|fxios/i.test(ua))setTimeout(function(){show('<b>Install Roll of Fate</b>Tap the Share button, then choose Add to Home Screen.',null)},2500);
+})();
+</script>
 </body>
 </html>

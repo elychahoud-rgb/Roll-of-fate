@@ -334,6 +334,8 @@ http.createServer((req, res) => {
       res.end(data);
     });
   }
+  const STATIC = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'application/javascript; charset=utf-8', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon-maskable-512.png': 'image/png', '/apple-touch-icon.png': 'image/png' };
+  if (Object.prototype.hasOwnProperty.call(STATIC, p)) return fs.readFile(path.join(__dirname, 'public', p), (err, data) => { if (err) { res.writeHead(404); return res.end('Not found'); } res.writeHead(200, { 'Content-Type': STATIC[p], 'Cache-Control': p === '/sw.js' ? 'no-cache' : 'public, max-age=86400', 'Service-Worker-Allowed': '/' }); res.end(data); });
   if (p === '/game.js') return fs.readFile(GAME, (err, data) => { if (err) { res.writeHead(500); return res.end('Error'); } res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(data); });
   res.writeHead(404); res.end('Not found');
 }).listen(PORT, () => console.log('Roll of Fate on port ' + PORT));
