@@ -190,9 +190,9 @@ const ACTIONS = {
     return { ok: true, code: makeGift('c', n) };
   },
   'staff/self': (S, b) => {
-    if (S.rank !== 'creator') return { error: 'Creator only' };
-    const n = Math.floor(+b.amount); if (!(n > 0 && n < 1e18)) return { error: 'Enter an amount.' };
-    S.credits += n; return { ok: true };
+    if (S.rank !== 'creator') return { error: 'Creator only (staff login may have expired - log in again)' };
+    let n = Math.floor(+b.amount); if (!(n > 0)) return { error: 'Enter an amount above 0.' };
+    n = Math.min(n, 1e36); S.credits = Math.min(S.credits + n, 1e36); return { ok: true, added: n };
   },
   'staff/item': (S, b) => {
     if (!G.RANKS[S.rank]) return { error: 'Not staff' };

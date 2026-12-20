@@ -525,7 +525,7 @@ a.innerHTML='<div><b style="color:'+r.c+'">'+(isCreator()?'✨ ':'')+r.n+'</b> -
 const msg=t=>$('smsg').textContent=t;
 $('padd').onclick=async()=>{const j=await act('staff/points',{amount:+$('pamt').value});msg(j.error||j.msg);render()};
 $('cgen').onclick=async()=>{const n=Math.floor(+$('camt').value);const j=await act('staff/gift',{type:'c',val:n});if(j.error)return msg(j.error);$('gout').value=j.code;msg('Share this code. It gives '+n.toLocaleString()+' credits to whoever redeems it (one use).')};
-if(isCreator())$('cself').onclick=async()=>{const n=Math.floor(+$('cmy').value);const j=await act('staff/self',{amount:n});msg(j.error||'Added '+n.toLocaleString()+' credits to you.');render()};
+if(isCreator())$('cself').onclick=async()=>{const n=Math.floor(+$('cmy').value);const j=await act('staff/self',{amount:n});msg(j.error||'Added '+fmt(j.added)+' credits to you.');render()};
 if(isCreator())$('rgen').onclick=async()=>{const k=$('rsel').value;const j=await act('staff/gift',{type:'r',val:k});if(j.error)return msg(j.error);$('gout').value=j.code;msg('Share this code. It gives the '+RANKS[k].n+' rank (one use).')};
 $('gcopy').onclick=async()=>{const v=$('gout').value;if(!v)return;try{await navigator.clipboard.writeText(v);msg('Copied.')}catch(e){$('gout').select();msg('Select and copy the code manually.')}};
 a.querySelectorAll('button[data-g]').forEach(b=>b.onclick=async()=>{await act('staff/item',{key:b.dataset.g});render()});
