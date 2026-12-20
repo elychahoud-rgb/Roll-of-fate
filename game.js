@@ -142,7 +142,7 @@ G.MUTS=[
 {id:'cosmic',n:'Cosmic',i:'🌌',m:20000,cap:.02,c:'#b36bff'},{id:'rainbow',n:'Rainbow',i:'🌈',m:2000,cap:.05,c:'#ff7bd5'},
 {id:'diamond',n:'Diamond',i:'💎',m:200,cap:.1,c:'#7fe8ff'},{id:'golden',n:'Golden',i:'🌟',m:40,cap:.2,c:'#ffb02e'},{id:'shiny',n:'Shiny',i:'✨',m:8,cap:.3,c:'#ffe27a'}];
 const MUTS=G.MUTS,MUT=G.MUT={};MUTS.forEach(x=>MUT[x.id]=x);
-G.CR_DROP=[0,0,0,5,25,100,500,5000];G.MUT_DROP={shiny:2,golden:10,diamond:50,rainbow:250,cosmic:2500};
+G.CR_DROP=[0,0,2,10,50,200,1000,10000];G.MUT_DROP={shiny:4,golden:20,diamond:100,rainbow:500,cosmic:5000};
 G.QPOOL=[
 {id:'qr50',t:'Roll 50 times',k:'rolls',n:50,r:30},{id:'qr200',t:'Roll 200 times',k:'rolls',n:200,r:80},
 {id:'qrare5',t:'Pull 5 Rare or better',k:'rare',n:5,r:40},{id:'qepic1',t:'Pull an Epic or better',k:'epic',n:1,r:60},
@@ -178,7 +178,7 @@ const num=(v,max)=>{v=Number(v);return Number.isFinite(v)&&v>0?Math.min(v,max||1
 G.norm=function(x){
 const f=G.fresh(),S=Object.assign(f,x&&typeof x==='object'?x:{});
 delete S.used;delete S.rbSure;
-S.coins=num(S.coins);S.credits=Math.floor(num(S.credits));S.rolls=Math.floor(num(S.rolls));S.ips=num(S.ips);S.rebirths=Math.floor(num(S.rebirths,1000));
+S.coins=num(S.coins);S.credits=Math.floor(num(S.credits));S.rolls=Math.floor(num(S.rolls));S.ips=num(S.ips);S.rebirths=Math.floor(num(S.rebirths,1e6));
 const lv={};for(const u of UPS)lv[u.id]=Math.floor(num(S.lv&&S.lv[u.id],u.max));S.lv=lv;
 const fd={};if(S.found&&typeof S.found==='object')for(const k of Object.keys(S.found)){const b=k.split('*');if(!ODDS[b[0]]||(b[1]&&!MUT[b[1]])||b.length>2)continue;const n=Math.floor(num(S.found[k],1e9));if(n)fd[k]=n}S.found=fd;
 if(!G.RANKS[S.rank])S.rank='';
@@ -238,8 +238,11 @@ for(const r of low){x-=r.p;if(x<0)return r}return low[0]};
 G.bonusM=S=>1+S.lv.bonus*.25;
 G.incM=S=>G.bonusM(S)*(1+S.rebirths)*G.biome(G.nowFn()).inc*(potOn(S,'in2')?2:1);
 G.income=S=>{let t=0;for(const k in S.found){const n=G.oddsOfKey(k);if(n)t+=n*S.found[k]}return t*G.incM(S)};
-G.rbAt=r=>1e8*Math.pow(8,r);
+G.rbAt=r=>5e7*Math.pow(5,r);
+G.rbCr=r=>Math.ceil(1000*Math.pow(3,r));
 G.rbCost=S=>G.rbAt(S.rebirths);
+G.rbCredits=S=>G.rbCr(S.rebirths);
+G.CREATOR_BATCH=1000;
 const dayStr=now=>new Date(now).toISOString().slice(0,10);G.dayStr=dayStr;
 G.ensureDay=(S,now)=>{if(S.q.day!==dayStr(now))S.q={day:dayStr(now),prog:{},claimed:{}}};
 G.todaysQuests=now=>{const n=Math.floor(now/864e5);return [0,2,4].map(o=>QPOOL[(n+o)%QPOOL.length])};
@@ -275,14 +278,21 @@ G.equipAvatar=function(S,id){if(!S.avatars.includes(id))return {error:'Not owned
 G.buyPotion=function(S,id){const p=G.POTIONS.find(x=>x.id===id);if(!p)return {error:'Unknown potion'};
 if(!isCreator(S)){if(S.credits<p.cost)return {error:'Not enough credits'};S.credits-=p.cost}
 const now=G.nowFn(),cur=Math.max(now,S.pot[id]||0);S.pot[id]=Math.min(cur+p.dur*1000,now+3.6e6);return {ok:true}};
-G.rebirthCount=S=>{let c=S.coins,r=S.rebirths,n=0;while(n<1000&&c>=G.rbAt(r)){c-=G.rbAt(r);r++;n++}return n};
-G.rebirth=function(S,max){const k=G.rebirthCount(S);if(k<1)return {error:'Not enough points'};const n=max?k:1;
-for(let i=0;i<n;i++){S.rebirths++;S.credits+=100*S.rebirths}
+// Pay each rebirth with points if you have enough, otherwise with credits.
+G.rebirthPlan=S=>{if(isCreator(S))return {n:G.CREATOR_BATCH,spend:0,free:true};let c=S.coins,cr=S.credits,r=S.rebirths,n=0,spend=0;
+while(n<1000){if(c>=G.rbAt(r))c-=G.rbAt(r);else if(cr>=G.rbCr(r)){cr-=G.rbCr(r);spend+=G.rbCr(r)}else break;r++;n++}return {n,spend}};
+G.rebirthCount=S=>G.rebirthPlan(S).n;
+G.rebirth=function(S,max){const p=G.rebirthPlan(S);if(p.n<1)return {error:'Not enough points or credits'};
+let n=max?p.n:1,spend=0;
+if(!p.free){let c=S.coins,cr=S.credits,r=S.rebirths;for(let i=0;i<n;i++){if(c>=G.rbAt(r))c-=G.rbAt(r);else{cr-=G.rbCr(r);spend+=G.rbCr(r)}r++}}
+else if(!max)n=1;
+S.credits-=spend;
+for(let i=0;i<n;i++){S.rebirths++;S.credits+=300*S.rebirths}
 S.coins=0;S.found={};S.lv.luck=0;S.lv.speed=0;S.lv.bonus=0;G.trackHi(S);return {ok:true,n}};
 G.daily=function(S,now){const t=dayStr(now);if(S.daily.last===t)return {error:'Come back tomorrow'};
-S.daily.streak=S.daily.last===dayStr(now-864e5)?S.daily.streak+1:1;S.daily.last=t;S.credits+=20*Math.min(S.daily.streak,10);return {ok:true}};
+S.daily.streak=S.daily.last===dayStr(now-864e5)?S.daily.streak+1:1;S.daily.last=t;S.credits+=50*Math.min(S.daily.streak,10);return {ok:true}};
 G.claimQuest=function(S,id,now){G.ensureDay(S,now);const q=G.todaysQuests(now).find(x=>x.id===id);
-if(!q||S.q.claimed[id]||(S.q.prog[q.k]||0)<q.n)return {error:'Not ready'};S.q.claimed[id]=1;S.credits+=q.r;return {ok:true}};
-G.claimAch=function(S,id){const a=ACH.find(x=>x.id===id);if(!a||!a.ok(S)||S.ach[id]===2)return {error:'Not ready'};S.ach[id]=2;S.credits+=a.r;return {ok:true}};
+if(!q||S.q.claimed[id]||(S.q.prog[q.k]||0)<q.n)return {error:'Not ready'};S.q.claimed[id]=1;S.credits+=q.r*2;return {ok:true}};
+G.claimAch=function(S,id){const a=ACH.find(x=>x.id===id);if(!a||!a.ok(S)||S.ach[id]===2)return {error:'Not ready'};S.ach[id]=2;S.credits+=a.r*2;return {ok:true}};
 if(typeof module!=='undefined'&&module.exports)module.exports=G;else root.G=G;
 })(typeof window!=='undefined'?window:globalThis);
