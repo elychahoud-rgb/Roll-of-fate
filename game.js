@@ -197,7 +197,7 @@ S.q={day:typeof q.day==='string'?q.day.slice(0,10):'',prog:pr,claimed:cl};
 return S};
 const isCreator=S=>S.rank==='creator';G.isCreator=isCreator;
 G.CREATOR_LUCK=1e6;
-G.PITY_DIV=1e5;G.PITY_SEC=2e6;G.SECRET_N=2e8;G.OMEGA_N=2e9;G.CREATOR_OMEGA_N=5e7;
+G.PITY_DIV=1e5;G.PITY_SEC=2e6;G.SECRET_N=4e9;G.OMEGA_N=2e10;G.CREATOR_OMEGA_N=5e7;
 G.VAULT={inc:{n:'Vault: Income',e:'💰',d:'+50% points per second per level, kept through rebirth',base:1e10,mult:4},luck:{n:'Vault: Luck',e:'🍀',d:'+25% luck per level, kept through rebirth',base:1e11,mult:5}};
 G.vaultCost=(S,id)=>G.VAULT[id].base*Math.pow(G.VAULT[id].mult,S.vault[id]);
 G.nowFn=()=>Date.now();
