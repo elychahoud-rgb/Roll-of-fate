@@ -189,7 +189,7 @@ const fd={};if(S.found&&typeof S.found==='object')for(const k of Object.keys(S.f
 if(!G.RANKS[S.rank])S.rank='';
 S.avatars=(Array.isArray(S.avatars)?S.avatars:[]).filter(a=>AV[a]);if(!S.avatars.includes('rookie'))S.avatars.unshift('rookie');if(!AV[S.avatar]||!S.avatars.includes(S.avatar))S.avatar='rookie';
 S.themes=(Array.isArray(S.themes)?S.themes:[]).filter((t,i,a)=>THEMES[t]&&a.indexOf(t)===i);if(!S.themes.length)S.themes=['classic'];if(!S.themes.includes(S.theme))S.theme=S.themes[0];
-const h=S.hi||{};S.hi={tier:Math.max(-1,Math.min(8,Math.floor(Number(h.tier)||-1))),mut:num(h.mut),ips:num(h.ips)};
+const h=S.hi||{};S.hi={tier:Math.max(-1,Math.min(8,(Number.isFinite(Number(h.tier))?Math.floor(Number(h.tier)):-1))),mut:num(h.mut),ips:num(h.ips)};
 const a={};if(S.ach&&typeof S.ach==='object')for(const x of ACH)if(S.ach[x.id]===2)a[x.id]=2;S.ach=a;const po={},lim=Date.now()+3.6e6+1e4;for(const p of G.POTIONS){const v=Number(S.pot&&S.pot[p.id]);if(Number.isFinite(v)&&v>0)po[p.id]=Math.min(v,lim)}S.pot=po;const py=S.pity||{};S.pity={div:Math.floor(num(py.div,1e15)),sec:Math.floor(num(py.sec,1e15))};S.streak=Math.floor(num(S.streak,1e9));S.bestStreak=Math.floor(num(S.bestStreak,1e9));S.chests=Math.floor(num(S.chests,999));S.chestsOpened=Math.floor(num(S.chestsOpened,1e9));S.wheel={last:typeof (S.wheel&&S.wheel.last)==='string'?S.wheel.last.slice(0,10):''};const vv=S.vault||{};S.vault={inc:Math.floor(num(vv.inc,500)),luck:Math.floor(num(vv.luck,500))};
 const d=S.daily||{};S.daily={last:typeof d.last==='string'?d.last.slice(0,10):'',streak:Math.floor(num(d.streak,1e5))};
 const q=S.q||{};const pr={},cl={};for(const k of ['rolls','rare','epic','mut'])pr[k]=Math.floor(num(q.prog&&q.prog[k],1e9));for(const x of QPOOL)if(q.claimed&&q.claimed[x.id])cl[x.id]=1;
@@ -249,7 +249,10 @@ const low=rows.filter(r=>r.N<BOOST_FROM);let x=G.rnd()*low.reduce((a,r)=>a+r.p,0
 for(const r of low){x-=r.p;if(x<0)return r}return low[0]};
 G.bonusM=S=>1+S.lv.bonus*.25;
 G.incM=S=>G.bonusM(S)*(1+S.rebirths)*G.biome(G.nowFn()).inc*(potOn(S,'in2')?2:1)*(1+.5*S.vault.inc);
-G.income=S=>{let t=0;for(const k in S.found){const n=G.oddsOfKey(k);if(n)t+=n*S.found[k]}return t*G.incM(S)};
+// Set bonus: own every Common to Epic card of a collection (any mutation counts) = +10% points per second for each such collection.
+G.setsDone=S=>{const own=new Set(Object.keys(S.found).map(k=>k.split('*')[0]));let n=0;
+for(const [id,th] of Object.entries(THEMES)){let ok=true;for(let ti=0;ti<4&&ok;ti++)for(const it of th.items[ti])if(!own.has(KT(id,ti,it[1]))){ok=false;break}if(ok)n++}return n};
+G.income=S=>{let t=0;for(const k in S.found){const n=G.oddsOfKey(k);if(n)t+=n*S.found[k]}return t*G.incM(S)*(1+.1*G.setsDone(S))};
 G.rbAt=r=>5e7*Math.pow(5,r);
 G.rbCr=r=>Math.ceil(1000*Math.pow(3,r));
 G.rbCost=S=>G.rbAt(S.rebirths);
@@ -294,6 +297,11 @@ else if(u<.85){const p=G.POTIONS[Math.floor(G.rnd()*G.BASE_POTIONS)],now=G.nowFn
 else if(u<.97){const n=Math.max(1000,Math.ceil(G.income(S)*600));S.coins+=n;out={kind:'points',amount:n,label:'points (10 minutes of income)'}}
 else{S.credits+=2000;out={kind:'credits',amount:2000,label:'2,000 credits (JACKPOT chest)'}}
 G.trackHi(S);return Object.assign({ok:true},out)};
+// Fate flip: bet a share of your points. 45% to win double, otherwise you lose the bet.
+G.FLIP_WIN=.45;
+G.flip=function(S,frac){const f={'10':.1,'50':.5,'100':1}[String(frac)];if(!f)return {error:'Bad bet'};
+if(S.coins<1000)return {error:'You need at least 1,000 points to flip.'};
+const bet=Math.floor(S.coins*f),win=G.rnd()<G.FLIP_WIN;S.coins+=win?bet:-bet;G.trackHi(S);return {ok:true,win,bet}};
 G.WHEEL_COST=120;
 G.WHEEL=[
 {w:32,e:'💳',t:'c',v:20},{w:26,e:'💳',t:'c',v:50},{w:18,e:'💳',t:'c',v:100},{w:8,e:'💳',t:'c',v:250},

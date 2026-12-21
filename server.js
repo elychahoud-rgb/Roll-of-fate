@@ -140,6 +140,7 @@ const ACTIONS = {
   upgrade: (S, b) => G.upgrade(S, String(b.id)),
   'theme/unlock': (S, b) => G.unlockTheme(S, String(b.id)),
   'theme/set': (S, b) => G.setTheme(S, String(b.id)),
+  'flip': (S, b) => G.flip(S, b.bet),
   'chest/open': S => G.openChest(S),
   'wheel/spin': (S, b, c) => G.spinWheel(S, c.now),
   'vault/buy': (S, b) => G.buyVault(S, String(b.id), !!b.max),

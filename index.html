@@ -102,7 +102,7 @@ h2{margin:12px 0 6px}
 .stage .emoji{font-size:56px!important;min-height:64px!important}
 .stage .iname{font-size:19px!important}
 #themebar{margin-bottom:8px}
-#themebar .row{flex-wrap:nowrap;overflow-x:auto;margin:0;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+#themebar .row{flex-wrap:nowrap;overflow:hidden;margin:0;padding-bottom:4px;-webkit-overflow-scrolling:touch}
 .tchip{flex:none;white-space:nowrap}
 .btns{margin-bottom:6px!important}
 </style>
@@ -347,7 +347,7 @@ const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return Math.floor(ms/60)+':'+S
 let biomeId='';
 function renderBiome(){
 const b=G.biome(Date.now()),el=$('biome');if(!el)return;
-if(b.id!==biomeId){biomeId=b.id;if(typeof render==='function'&&TOKEN)setTimeout(render,0)}
+if(b.id!==biomeId){if(biomeId&&TOKEN&&b.luck>=2)toast(b.e+' '+b.n+' has started! Luck x'+b.luck+', points x'+b.inc);biomeId=b.id;if(typeof render==='function'&&TOKEN)setTimeout(render,0)}
 const act2=POTIONS.filter(p=>G.potOn(S,p.id));
 el.style.borderColor=b.c;el.style.boxShadow='0 0 14px '+b.c+(b.id==='clear'?'00':'55');
 el.innerHTML='<div><b style="color:'+b.c+'">'+b.e+' '+b.n+'</b> <span style="color:var(--mut)">· luck x'+b.luck+' · points x'+b.inc+'</span></div><b>'+mmss(b.end-Date.now())+'</b>'
@@ -417,7 +417,7 @@ $('irar').textContent=t.n.toUpperCase()+'  ·  '+(it[2]?it[2]+'  ·  ':'')+'OVR 
 $('iodds').textContent='1 in '+oddsE.toLocaleString()+'  ·  +'+fmt(eff*incM())+'/sec  ·  +'+fmt(gain)+' points'+(drop?'  ·  +'+fmt(drop)+' credits':'')+(r.streakBonus?'  ·  🔥 streak x'+r.streak+' +'+fmt(r.streakBonus)+' points':'')+(r.chest?'  ·  🎁 chest!':'')+(r.pity?'  ·  🎯 PITY '+r.pity.toUpperCase()+'!':'');
 st.style.borderColor=t.c;st.style.background=ti>=2?'linear-gradient(160deg,'+t.c+'33,var(--panel) 70%)':'';st.style.boxShadow=ti>=3?'0 0 '+(10+ti*8)+'px '+t.c+'88':'none';
 busy=false;$('roll').disabled=false;
-SFX.reveal(ti);if(mu)SFX.mut(MUTS.indexOf(mu));
+SFX.reveal(ti);if(mu)SFX.mut(MUTS.indexOf(mu));try{if(navigator.vibrate&&(ti>=3||mu))navigator.vibrate(ti>=6?[60,40,60,40,200]:ti>=4?[50,30,90]:40)}catch(e){}
 render();
 const wasAuto=autoOn;if(autoOn&&((AUTOSET.tier>=0&&ti>=AUTOSET.tier)||(AUTOSET.mut&&mu&&mu.o>=40))){autoOn=false;clearTimeout(timer);render()}
 if(ti>=(isCreator()?6:3)||(mu&&mu.o>=(isCreator()?2000:40))){celebrate(ti,pk,t,wasAuto,mu,eff,oddsE)}
@@ -586,6 +586,7 @@ let h='<h2>Rebirth</h2><div class="box"><b>Rebirths: '+S.rebirths+'</b><div clas
 const wf=G.wheelFree(S,Date.now());
 h+='<h2>Mystery chests</h2><div class="box"><b>🎁 '+S.chests+' chest'+(S.chests===1?'':'s')+'</b><div class="msg" style="word-break:normal">Chests drop sometimes while rolling (always on Epic or better). Credits, potions or points inside. Opened: '+S.chestsOpened+'</div><div class="row"><button id="chbtn" '+(S.chests?'':'disabled')+'>Open chest</button><button id="chall" '+(S.chests>1?'':'disabled')+'>Open all</button></div><div class="msg" id="chmsg"></div></div>'+
 '<h2>Jackpot wheel</h2><div class="box"><div style="font-size:34px;text-align:center" id="whl">🎰</div><div class="msg" style="word-break:normal">Prizes: credits up to 20,000, potions, points. One free spin a day, then '+G.WHEEL_COST+' credits.</div><div class="row"><button id="whbtn">'+(wf?'FREE spin':isCreator()?'Spin (free)':'Spin 💳 '+G.WHEEL_COST)+'</button></div><div class="msg" id="whmsg"></div></div>';
+h+='<h2>Fate flip</h2><div class="box"><div class="msg" style="word-break:normal">Bet part of your points. <b>45%</b> to win double, otherwise you lose the bet.</div><div class="row"><button data-flip="10">Bet 10%</button><button data-flip="50">Bet 50%</button><button data-flip="100">All in</button></div><div class="msg" id="flipmsg"></div></div>';
 h+='<h2>Daily bonus</h2><div class="box"><b>Streak: '+S.daily.streak+' day'+(S.daily.streak===1?'':'s')+'</b><div class="msg" style="word-break:normal">Come back every day: +50 credits per streak day, up to 500.</div><div class="row"><button id="dbtn" '+(avail?'':'disabled')+'>'+(avail?'Claim +'+rew+' credits':'Come back tomorrow')+'</button></div></div>';
 h+='<h2>Daily quests</h2>'+todaysQuests().map(q=>{const p=Math.min(q.n,S.q.prog[q.k]||0),done=p>=q.n,cl=S.q.claimed[q.id];
 return '<div class="up"><div><b>'+q.t+'</b><small>'+p+' / '+q.n+' · +'+q.r+' credits</small></div><button data-q="'+q.id+'" '+(done&&!cl?'':'disabled')+'>'+(cl?'Done':done?'Claim':'…')+'</button></div>'}).join('');
@@ -594,6 +595,7 @@ h+='<h2>Achievements ('+done.length+'/'+ACH.length+')</h2>'+ACH.slice().sort((a,
 return '<div class="up" style="'+(ok?'':'opacity:.55')+'"><div><b>'+(cl?'✅ ':ok?'🎁 ':'🔒 ')+a.n+'</b><small>'+a.d+' · +'+fmt(a.r)+' credits</small></div><button data-a="'+a.id+'" '+(ok&&!cl?'':'disabled')+'>'+(cl?'Done':ok?'Claim':'Locked')+'</button></div>'}).join('');
 const g=$('goals');g.innerHTML=h;
 const rbGo=(m)=>{if(S.rbSure!==m){S.rbSure=m;renderGoals(true);setTimeout(()=>{S.rbSure=0;if(curPage==='goals')renderGoals(true)},4000);return}S.rbSure=0;doRebirth(m===2)};$('rbbtn').onclick=()=>rbGo(1);$('rbmax').onclick=()=>rbGo(2);
+g.querySelectorAll('[data-flip]').forEach(b=>b.onclick=async()=>{const j=await act('flip',{bet:b.dataset.flip});if(!j.error){SFX.reveal(j.win?5:1);try{navigator.vibrate&&navigator.vibrate(j.win?[40,30,80]:30)}catch(e){}}render();renderGoals(true);$('flipmsg').textContent=j.error||(j.win?'🪙 You won '+fmt(j.bet)+' points!':'💀 You lost '+fmt(j.bet)+' points.')});
 $('chbtn').onclick=async()=>{const j=await act('chest/open');$('chmsg').textContent=j.error||'🎁 You got '+j.label+'!';if(!j.error)SFX.buy();render();renderGoals(true);if(!j.error)$('chmsg').textContent='🎁 You got '+j.label+'!'};
 $('chall').onclick=async()=>{let n=0,cr=0;const s0=S.chests;for(let i=0;i<s0;i++){const j=await act('chest/open');if(j.error)break;n++}SFX.buy();render();renderGoals(true);$('chmsg').textContent='Opened '+n+' chests!'};
 $('whbtn').onclick=async()=>{const b=$('whbtn');b.disabled=true;const em=G.WHEEL.map(w=>w.e),w=$('whl');let k=0;const iv=setInterval(()=>{w.textContent=em[k++%em.length];SFX.tick()},90);
@@ -616,10 +618,9 @@ function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textCont
 function renderThemes(){
 const sig=S.themes.join()+'|'+S.theme+'|'+(isCreator()?1:0);if(sig===themeSig)return;themeSig=sig;
 const el=$('themebar'),locked=Object.keys(THEMES).filter(t=>!S.themes.includes(t));
-el.innerHTML='<div class="row">'+S.themes.map(t=>'<button class="tchip'+(t===S.theme?' on':'')+'" data-th="'+t+'">'+THEMES[t].e+' '+THEMES[t].n+'</button>').join('')+(locked.length?'<button class="tchip" data-more="1">➕ More</button>':'')+'</div>';
+el.innerHTML='<div class="row"><select id="thsel" style="flex:1;font:inherit;background:#1d1438;color:var(--txt);border:1px solid #f6c45344;border-radius:12px;padding:9px 12px">'+S.themes.map(t=>'<option value="'+t+'"'+(t===S.theme?' selected':'')+'>'+THEMES[t].e+' '+THEMES[t].n+'</option>').join('')+(locked.length?'<option value="__more">➕ Unlock more collections…</option>':'')+'</select></div>';
 $('themeshop').innerHTML=locked.length?'<div class="row" style="margin:0 0 10px"><select id="thadd">'+locked.map(t=>'<option value="'+t+'">'+THEMES[t].e+' '+THEMES[t].n+'</option>').join('')+'</select><button id="thbtn" class="tadd">Unlock ('+(isCreator()?'free':THEME_COST.toLocaleString()+' points')+')</button></div><div class="msg" id="thmsg"></div>':'<div class="msg">You unlocked every collection.</div>';
-el.querySelectorAll('[data-th]').forEach(b=>b.onclick=async()=>{if(busy)return;const j=await act('theme/set',{id:b.dataset.th});if(j.error)return;resetStage();render();renderStaff()});
-el.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>showPage('shop'));
+$('thsel').onchange=async()=>{const v=$('thsel').value;if(v==='__more'){themeSig='';renderThemes();showPage('shop');return}if(busy){themeSig='';renderThemes();return}const j=await act('theme/set',{id:v});if(j.error)return;resetStage();render();renderStaff()};
 if($('thbtn'))$('thbtn').onclick=async()=>{if(busy)return;const j=await act('theme/unlock',{id:$('thadd').value});if(j.error){$('thmsg').textContent=j.error;return}resetStage();render();renderStaff()}}
 function render(){
 const r=rk();
@@ -638,7 +639,7 @@ return '<div class="up"><div><b>'+u.name+(u.id==='luck'?' Lv '+(lv+1)+' → x'+(
 let tot=0,got=0;
 $('col').innerHTML=TIERS.map((t,ti)=>'<div class="tier" style="color:'+t.c+'">'+t.n+'</div><div class="grid">'+t.items.map(it=>{tot++;const bk=K(ti,it[1]),n=S.found[bk]||0,mus=MUTS.filter(x=>S.found[bk+'*'+x.id]);if(n||mus.length)got++;
 return '<div class="card t'+ti+(n?'':' locked')+'" style="border-color:'+t.c+'"><div class="r" style="color:'+t.c+'">'+rating(ODDS[K(ti,it[1])])+'<small>'+(it[2]||THEMES[CUR].e)+'</small></div><div class="e">'+(n?it[0]:'❔')+'</div><div class="n">'+(n?it[1]:'???')+'</div><div class="c">'+(n?'x'+n+' · ':'')+'1/'+fmt(ODDS[K(ti,it[1])])+'</div><div class="c">+'+fmt(ODDS[K(ti,it[1])])+'/s</div>'+mus.map(x=>'<div class="c" style="color:'+x.c+'">'+x.i+' x'+S.found[bk+'*'+x.id]+'</div>').join('')+'</div>'}).join('')+'</div>').join('');
-$('colcount').textContent='('+got+'/'+tot+')';
+$('colcount').textContent='('+got+'/'+tot+')'+(G.setsDone(S)?' · set bonus x'+(1+.1*G.setsDone(S)).toFixed(1):'');
 }
 let fxT=null;
 function closeFx(){clearTimeout(fxT);const f=$('fx');f.style.display='none';f.innerHTML='';document.body.classList.remove('shake')}
@@ -753,6 +754,57 @@ setTimeout(function(){show('<b>Install Roll of Fate</b>Add it to your home scree
 window.addEventListener('appinstalled',function(){hide(false);dp=null});
 var ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(ios&&!dismissed()&&/safari/i.test(ua)&&!/crios|fxios/i.test(ua))setTimeout(function(){show('<b>Install Roll of Fate</b>Tap the Share button, then choose Add to Home Screen.',null)},2500);
+})();
+</script>
+<style id="nopager">
+/* Nothing scrolls: pages that are too tall are split into swipeable pages. */
+.pg{overflow:hidden!important}
+.pager{position:absolute;left:0;right:0;bottom:2px;display:none;align-items:center;justify-content:center;gap:14px;height:40px;z-index:3;background:linear-gradient(180deg,transparent,#0f0a1fee 40%)}
+.pager.show{display:flex}
+.pager button{background:linear-gradient(180deg,#2a1d52,#1c1238);border:1px solid #f6c45344;color:var(--gold2);width:44px;height:34px;border-radius:12px;font-size:20px;line-height:1;padding:0;box-shadow:0 3px 0 #0b0618}
+.pager button:disabled{opacity:.3}
+.pager .dots{display:flex;gap:6px;align-items:center}
+.pager .dots i{width:7px;height:7px;border-radius:50%;background:#f6c45344;display:block}
+.pager .dots i.on{background:var(--gold);box-shadow:0 0 8px var(--gold);width:18px;border-radius:6px}
+</style>
+<script>
+(function(){
+var pages=[].slice.call(document.querySelectorAll('.pg')).filter(function(p){return p.id!=='p-roll'});
+var idx={},raf=0;
+function skip(el){return el.tagName==='STYLE'||el.tagName==='SCRIPT'||el.classList.contains('pager')}
+function mh(el){var cs=getComputedStyle(el);return el.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0)}
+function cols(p){var cs=getComputedStyle(p);if(cs.display!=='grid')return 1;return Math.max(1,cs.gridTemplateColumns.split(' ').length)}
+function pager(pg){var p=pg.querySelector(':scope>.pager');if(!p){p=document.createElement('div');p.className='pager';p.innerHTML='<button data-d="-1" aria-label="Previous">\u2039</button><div class="dots"></div><button data-d="1" aria-label="Next">\u203A</button>';pg.appendChild(p);
+p.onclick=function(e){var b=e.target.closest('button');if(b)go(pg,+b.dataset.d)}}return p}
+function go(pg,d){idx[pg.id]=(idx[pg.id]||0)+d;build(pg)}
+function build(pg){
+if(pg._hid)pg._hid.forEach(function(e){e.style.display=''});pg._hid=[];
+var avail=pg.clientHeight-62,atoms=[];
+(function walk(parent){var c=cols(parent),kids=[].filter.call(parent.children,function(el){return !skip(el)&&getComputedStyle(el).display!=='none'});
+kids.forEach(function(el,k){var h;if(c>1){var row=kids.slice(k-k%c,k-k%c+c);h=k%c===0?Math.max.apply(null,row.map(mh)):0}else h=mh(el)+(parent===pg?0:12);
+if(h>avail&&el.children.length>1)walk(el);else atoms.push({el:el,h:h,tag:el.tagName,head:el.tagName==='H2'||/(^| )(tier|sub)( |$)/.test(el.className),parent:parent})})})(pg);
+var groups=[[]],used=0;
+atoms.forEach(function(a){var g=groups[groups.length-1];if(used+a.h>avail&&g.length){groups.push([]);used=0;g=groups[groups.length-1]}g.push(a);used+=a.h});
+for(var i=0;i<groups.length-1;i++){var g=groups[i],l=g[g.length-1];if(l&&l.head&&g.length>1){g.pop();groups[i+1].unshift(l)}}
+groups=groups.filter(function(g){return g.length});
+var n=groups.length,cur=Math.max(0,Math.min(n-1,idx[pg.id]||0));idx[pg.id]=cur;
+var keep=new Set();groups[cur]&&groups[cur].forEach(function(a){keep.add(a.el)});
+var parents=new Set();
+atoms.forEach(function(a){if(!keep.has(a.el)){a.el.style.display='none';pg._hid.push(a.el)}var p=a.parent;while(p&&p!==pg){parents.add(p);p=p.parentElement}});
+[].slice.call(parents).sort(function(a,b){var d=function(x){var k=0;while(x){k++;x=x.parentElement}return k};return d(b)-d(a)}).forEach(function(P){
+var all=[].every.call(P.children,function(c){return skip(c)||c.style.display==='none'});if(all){P.style.display='none';pg._hid.push(P)}});
+var p=pager(pg);p.classList.toggle('show',n>1);
+if(n>1){p.querySelector('.dots').innerHTML=groups.map(function(_,i){return '<i class="'+(i===cur?'on':'')+'"></i>'}).join('');p.children[0].disabled=cur===0;p.children[2].disabled=cur===n-1}}
+function run(){raf=0;mo.disconnect();var pg=pages.filter(function(p){return p.classList.contains('on')})[0];try{if(pg)build(pg)}finally{attach()}}
+function sched(){if(!raf)raf=requestAnimationFrame(run)}
+var mo=new MutationObserver(sched);
+function attach(){pages.forEach(function(p){mo.observe(p,{childList:true,subtree:true,characterData:true});mo.observe(p,{attributes:true,attributeFilter:['class']})});mo.takeRecords()}
+attach();window.addEventListener('resize',sched);window.addEventListener('orientationchange',sched);
+// swipe left and right to change page
+var sx=0,sy=0;
+pages.forEach(function(pg){pg.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+pg.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(pg,dx<0?1:-1)},{passive:true})});
+sched();setInterval(function(){var pg=pages.filter(function(p){return p.classList.contains('on')})[0];if(pg&&pg.querySelector(':scope>.pager')===null)sched()},1000);
 })();
 </script>
 </body>
