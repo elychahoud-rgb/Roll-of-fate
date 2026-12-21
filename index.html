@@ -642,7 +642,7 @@ const row=(label,color,tis)=>'<div class="crow"><span class="cl" style="color:'+
 $('col').innerHTML=[0,1,2,3,4,5,6].map(ti=>row(TIERS[ti].n,TIERS[ti].c,[ti])).join('')+row('Secret · Omega',TIERS[7].c,[7,8]);
 const cd=$('cdet');
 if(SELC){const [ti,j]=SELC.split('.').map(Number),it=TIERS[ti].items[j],bk=K(ti,it[1]),n=S.found[bk]||0,mus=MUTS.filter(x=>S.found[bk+'*'+x.id]),own=n||mus.length,N=ODDS[bk];
-cd.innerHTML=own?'<b style="color:'+TIERS[ti].c+'">'+it[0]+' '+esc(it[1])+'</b> '+(it[2]?'· '+it[2]+' ':'')+'· OVR '+rating(N)+'<br><span>'+TIERS[ti].n+' · 1 in '+fmt(ti>=7?Math.round(1/(G.dist(S,S.theme).find(r=>r.ti===ti&&r.j===j)||{p:1/N}).p):N)+' · +'+fmt(N)+'/sec · owned x'+n+(mus.length?' · '+mus.map(x=>x.i+x.n).join(' '):'')+'</span>':'<b style="color:'+TIERS[ti].c+'">❔ Not found yet</b><br><span>'+TIERS[ti].n+' · 1 in '+fmt(N)+' · +'+fmt(N)+'/sec</span>'}
+cd.innerHTML=own?'<b style="color:'+TIERS[ti].c+'">'+it[0]+' '+esc(it[1])+'</b> '+(it[2]?'· '+it[2]+' ':'')+'· OVR '+rating(N)+'<br><span>'+TIERS[ti].n+' · 1 in '+fmt(ti>=7?Math.round(1/(G.dist(S,S.theme).find(r=>r.ti===ti&&r.j===j)||{p:1/N}).p):N)+' · +'+fmt(N)+'/sec · owned x'+n+(mus.length?' · '+mus.map(x=>x.i+x.n).join(' '):'')+'</span>':'<b style="color:'+TIERS[ti].c+'">❔ Not found yet</b><br><span>'+TIERS[ti].n+' · 1 in '+fmt(ti>=7?Math.round(1/(G.dist(S,S.theme).find(r=>r.ti===ti&&r.j===j)||{p:1/N}).p):N)+' · +'+fmt(N)+'/sec</span>'}
 else cd.innerHTML='<span>Tap a card to see its odds and points per second.</span>';
 $('colcount').textContent='('+got+'/'+tot+')'+(G.setsDone(S)?' · set bonus x'+(1+.1*G.setsDone(S)).toFixed(1):'');
 }
