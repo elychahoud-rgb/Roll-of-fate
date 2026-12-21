@@ -119,7 +119,7 @@ Object.entries(THEMES).forEach(([id,th])=>th.items.forEach((arr,ti)=>arr.forEach
 const BOOST_FROM=G.BOOST_FROM=500;
 G.rating=N=>Math.min(100,Math.round(40+59*Math.log10(N)/9));
 const UPS=G.UPS=[
-{id:'luck',name:'Luck',desc:'Luck level = luck multiplier (Lv 3 = x3)',base:15,mult:1.3,max:99},
+{id:'luck',name:'Luck',desc:'Luck level = luck multiplier (Lv 3 = x3)',base:15,mult:1.3,max:250},
 {id:'speed',name:'Roll Speed',desc:'Faster rolls',base:25,mult:1.8,max:8},
 {id:'bonus',name:'Coin Bonus',desc:'+25% coins per level',base:40,mult:1.7,max:20},
 {id:'auto',name:'Auto-Roll',desc:'Unlocks auto-roll',base:2000000,mult:1,max:1}
@@ -197,7 +197,7 @@ S.q={day:typeof q.day==='string'?q.day.slice(0,10):'',prog:pr,claimed:cl};
 return S};
 const isCreator=S=>S.rank==='creator';G.isCreator=isCreator;
 G.CREATOR_LUCK=1e6;
-G.PITY_DIV=1e8;G.PITY_SEC=1e11;G.CREATOR_OMEGA_N=5e7;
+G.PITY_DIV=1e5;G.PITY_SEC=2e6;G.SECRET_N=2e8;G.OMEGA_N=2e9;G.CREATOR_OMEGA_N=5e7;
 G.VAULT={inc:{n:'Vault: Income',e:'💰',d:'+50% points per second per level, kept through rebirth',base:1e10,mult:4},luck:{n:'Vault: Luck',e:'🍀',d:'+25% luck per level, kept through rebirth',base:1e11,mult:5}};
 G.vaultCost=(S,id)=>G.VAULT[id].base*Math.pow(G.VAULT[id].mult,S.vault[id]);
 G.nowFn=()=>Date.now();
@@ -232,12 +232,12 @@ G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)*(potOn(S,'mt_'+x.id)?10:1)/x.o);
 G.pickMut=S=>{let u=G.rnd();for(const x of MUTS){const p=G.mutP(S,x);if(u<p)return x;u-=p}return null};
 G.baseKey=k=>k.split('*')[0];
 G.oddsOfKey=k=>{const a=k.split('*'),n=ODDS[a[0]];return n?n*(a[1]&&MUT[a[1]]?MUT[a[1]].m:1):0};
-// Secret is a flat 1 in N for everybody, luck never changes it. Only the creator gets better odds.
+// Secret and Omega scale with luck (p = luck / SECRET_N or OMEGA_N). Only the creator gets better odds.
 G.CREATOR_SECRET_N=5e5;
 G.dist=function(S,themeId){const L=G.luck(S),th=THEMES[themeId];const rows=[];
 th.items.forEach((arr,ti)=>arr.forEach((it,j)=>rows.push({ti,j,it,N:ODDS[KT(themeId,ti,it[1])]})));
 const secret=rows.filter(r=>r.ti>=7),boosted=rows.filter(r=>r.N>=BOOST_FROM&&r.ti<7),low=rows.filter(r=>r.N<BOOST_FROM);
-secret.forEach(r=>r.p=isCreator(S)?1/(r.ti===8?G.CREATOR_OMEGA_N:G.CREATOR_SECRET_N):1/r.N);let bs=secret.reduce((a,r)=>a+r.p,0);
+secret.forEach(r=>{const bn=r.ti===8?G.OMEGA_N:G.SECRET_N;r.p=isCreator(S)?1/(r.ti===8?G.CREATOR_OMEGA_N:G.CREATOR_SECRET_N):Math.min(Math.max(L,1)/bn,.01)});let bs=secret.reduce((a,r)=>a+r.p,0);
 const cap=.9/boosted.length;
 boosted.forEach(r=>{r.p=L>=G.CREATOR_LUCK?cap:Math.min(L/r.N,cap);bs+=r.p});
 const lw=low.reduce((a,r)=>a+1/r.N,0);low.forEach(r=>r.p=(1-bs)*(1/r.N)/lw);
