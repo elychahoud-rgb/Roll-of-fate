@@ -70,7 +70,7 @@ function authUser(req) {
   const t = h.startsWith('Bearer ') ? h.slice(7) : '';
   const s = db.sessions[t];
   if (!s || Date.now() - s.t > 30 * 86400000) return null;
-  return db.users[s.u] ? { k: s.u, u: db.users[s.u] } : null;
+  return db.users[s.u] && !db.users[s.u].banned ? { k: s.u, u: db.users[s.u] } : null;
 }
 
 const RANKS = ['', 'admin', 'headadmin', 'owner', 'creator'];
@@ -110,7 +110,7 @@ function meView(k, u) {
   const nm = x => db.users[x] ? db.users[x].name : x;
   const av = {};
   [].concat(u.friends, u.incoming, u.outgoing).forEach(x => { const o = db.users[x]; if (o && o.state && o.state.avatar) av[o.name] = o.state.avatar; });
-  return { user: u.name, ver: u.ver, state: u.state, av, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
+  return { user: u.name, needEmail: !u.email, ver: u.ver, state: u.state, av, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
 }
 
 // ---- game actions (the server is the only place game state changes)
@@ -243,6 +243,7 @@ async function api(req, res, route) {
     let ok = false;
     if (u) { try { ok = crypto.timingSafeEqual(hashPw(String(body.pass || ''), u.salt), Buffer.from(u.hash, 'hex')); } catch (e) {} }
     if (!ok) { noteFail(ip); return fail(res, 401, 'Wrong username or password'); }
+    if (u.banned) return fail(res, 403, 'This account is banned.');
     return send(res, 200, { token: newSession(key(body.user)) });
   }
 
@@ -252,6 +253,39 @@ async function api(req, res, route) {
 
   if (route === 'logout') { delete db.sessions[(req.headers.authorization || '').slice(7)]; persist(); return send(res, 200, { ok: true }); }
   if (route === 'me') return send(res, 200, meView(k, u));
+  if (route === 'email/set') {
+    if (u.email) return fail(res, 400, 'Email already set');
+    const email = String(body.email || '').trim().toLowerCase();
+    if (email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail(res, 400, 'Enter a valid email address');
+    if (Object.values(db.users).some(x => x.email === email)) return fail(res, 409, 'That email is already used');
+    u.email = email; persist(); return send(res, 200, { ok: true });
+  }
+  if (route.startsWith('staff/') && ['users', 'ban', 'resetpw'].includes(route.slice(6))) {
+    const rk = RANKS.indexOf((u.state && u.state.rank) || '');
+    const sub = route.slice(6);
+    if (sub === 'users') {
+      if (rk < 4) return fail(res, 403, 'Creator only');
+      return send(res, 200, { users: Object.values(db.users).map(x => ({ name: x.name, email: x.email || '', banned: !!x.banned })).sort((p, q) => p.name.localeCompare(q.name)) });
+    }
+    if (sub === 'ban') {
+      if (rk < 2) return fail(res, 403, 'Head Admin or higher only');
+      const tk = key(body.user), t = db.users[tk];
+      if (!t) return fail(res, 404, 'No such player');
+      if (tk === k) return fail(res, 400, 'You cannot ban yourself');
+      const trk = RANKS.indexOf((t.state && t.state.rank) || '');
+      if (trk >= rk && rk < 4) return fail(res, 403, 'You cannot ban someone of your rank or higher');
+      t.banned = body.ban !== false;
+      if (t.banned) for (const tok of Object.keys(db.sessions)) if (db.sessions[tok].u === tk) delete db.sessions[tok];
+      persist(); return send(res, 200, { ok: true, banned: t.banned });
+    }
+    if (rk < 4) return fail(res, 403, 'Creator only');
+    const tk = key(body.user), t = db.users[tk], pw = String(body.pass || '');
+    if (!t) return fail(res, 404, 'No such player');
+    if (pw.length < 6 || pw.length > 64) return fail(res, 400, 'Password must be 6-64 characters');
+    t.salt = crypto.randomBytes(16).toString('hex'); t.hash = hashPw(pw, t.salt).toString('hex');
+    for (const tok of Object.keys(db.sessions)) if (db.sessions[tok].u === tk) delete db.sessions[tok];
+    persist(); return send(res, 200, { ok: true });
+  }
   if (Object.prototype.hasOwnProperty.call(ACTIONS, route)) return runAction(route, body, k, u, ip, res);
   if (route === 'leaderboard') {
     const all = Object.values(db.users).filter(x => x.state).map(x => ({ name: x.name, av: x.state.avatar || 'rookie', s: x.state }));

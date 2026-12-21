@@ -452,9 +452,14 @@ else if(!t.mine&&t.status==='cancelled')toast('🚫 '+t.from+' cancelled a trade
 async function loadMe(apply){
 if(!TOKEN)return;
 try{
-const m=await api('me');const prevMe=ME;ME=m;notify(prevMe,m);
+const m=await api('me');const prevMe=ME;ME=m;notify(prevMe,m);emailGate(m.needEmail);
 if(!busy&&(apply||m.ver>VER)){S=m.state;VER=m.ver;setTheme(S.theme);render();renderStaff()}
 renderAll()}catch(e){}}
+function emailGate(on){let g=$('egate');if(!on){if(g)g.remove();return}
+if(g)return;g=document.createElement('div');g.id='egate';g.style.cssText='position:fixed;inset:0;z-index:99999;background:#0c0720;display:flex;align-items:center;justify-content:center;padding:20px';
+g.innerHTML='<div class="gbox"><h1>📧 Add your email</h1><div class="gsub">Everyone needs an email on their account now. Enter yours to keep playing.</div><input id="em2" type="email" placeholder="Email" autocapitalize="none" autocomplete="email"><div class="row"><button id="em2ok">Save and play</button></div><div class="msg err" id="em2msg"></div></div>';
+document.body.appendChild(g);
+$('em2ok').onclick=async()=>{try{await api('email/set',{email:$('em2').value});ME.needEmail=false;emailGate(false)}catch(e){$('em2msg').textContent=e.message}}}
 function renderAll(){renderGate();renderAcct();renderFriends();renderTrade();
 const n=ME?ME.incoming.length+ME.trades.filter(t=>t.status==='pending'&&!t.mine).length:0;$('reqn').textContent=n?' ('+n+')':''}
 let curPage='roll';
@@ -542,6 +547,7 @@ const j=await act('redeem',{code});
 if(j.error){m.textContent=j.error;return}
 m.textContent=j.msg;$('rcode').value='';render();renderStaff()}
 // ---- staff panel
+function rankIdx(){return ['','admin','headadmin','owner','creator'].indexOf(S&&S.rank||'')}
 function renderStaff(){
 const a=$('staff'),r=rk();
 a.className='box staff'+(isCreator()?' creator':'');
@@ -555,8 +561,12 @@ a.innerHTML='<div><b style="color:'+r.c+'">'+(isCreator()?'✨ ':'')+r.n+'</b> -
 (isCreator()?'<div class="sub">Give a rank</div><select id="rsel"><option value="admin">Admin</option><option value="headadmin">Head Admin</option><option value="owner">Owner</option></select><button id="rgen">Create code</button>':'')+
 '<div class="msg" id="smsg"></div><input id="gout" readonly placeholder="Gift code appears here" style="margin-top:6px;width:72%"><button id="gcopy">Copy</button>'+
 '<div class="sub">Get any item</div><div class="grid">'+TIERS.map((t,ti)=>t.items.map(it=>'<button data-g="'+K(ti,it[1])+'">'+it[0]+' '+it[1]+'</button>').join('')).join('')+'</div>'+
-'<div style="margin-top:10px"><button id="slogout" style="background:#2a2f55;margin:0">Log out of staff</button></div>';
+(rankIdx()>=2?'<div class="sub" style="color:#ff4d6d">Ban a player</div><input id="bname" placeholder="Username"><button id="bban" style="background:#c0334d">Ban</button><button id="bun">Unban</button>':'')+(isCreator()?'<div class="sub">All players</div><button id="plb">Show players and emails</button><div id="plist"></div>':'')+'<div style="margin-top:10px"><button id="slogout" style="background:#2a2f55;margin:0">Log out of staff</button></div>';
 const msg=t=>$('smsg').textContent=t;
+const doBan=async(n,ban)=>{try{await api('staff/ban',{user:n,ban});msg((ban?'Banned ':'Unbanned ')+n)}catch(e){msg(e.message)}};
+if($('bban')){$('bban').onclick=()=>doBan($('bname').value.trim(),true);$('bun').onclick=()=>doBan($('bname').value.trim(),false)}
+if($('plb'))$('plb').onclick=async()=>{try{const j=await api('staff/users');$('plist').innerHTML='<div class="sub">'+j.users.length+' players</div>'+j.users.map(u=>'<div class="up" style="gap:4px;flex-wrap:wrap"><div style="flex:1;min-width:0"><b>'+esc(u.name)+(u.banned?' 🚫':'')+'</b><br><small>'+(u.email?esc(u.email):'no email yet')+'</small></div><button data-bn="'+esc(u.name)+'" data-b="'+(u.banned?0:1)+'" style="background:'+(u.banned?'#2a6':'#c0334d')+'">'+(u.banned?'Unban':'Ban')+'</button><button data-rp="'+esc(u.name)+'">Reset pw</button></div>').join('');
+$('plist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.bn){await doBan(b.dataset.bn,b.dataset.b==='1');$('plb').click()}else if(b.dataset.rp){const p=prompt('New password for '+b.dataset.rp+' (6+ characters)');if(!p)return;try{await api('staff/resetpw',{user:b.dataset.rp,pass:p});msg('Password reset for '+b.dataset.rp)}catch(er){msg(er.message)}}}}catch(e){msg(e.message)}};
 $('padd').onclick=async()=>{const j=await act('staff/points',{amount:+$('pamt').value});msg(j.error||j.msg);render()};
 $('cgen').onclick=async()=>{const n=Math.floor(+$('camt').value);const j=await act('staff/gift',{type:'c',val:n});if(j.error)return msg(j.error);$('gout').value=j.code;msg('Share this code. It gives '+n.toLocaleString()+' credits to whoever redeems it (one use).')};
 if(isCreator())$('cself').onclick=async()=>{const n=Math.floor(+$('cmy').value);const j=await act('staff/self',{amount:n});msg(j.error||'Added '+fmt(j.added)+' credits to you.');render()};
