@@ -237,7 +237,7 @@ G.CREATOR_SECRET_N=5e5;
 G.dist=function(S,themeId){const L=G.luck(S),th=THEMES[themeId];const rows=[];
 th.items.forEach((arr,ti)=>arr.forEach((it,j)=>rows.push({ti,j,it,N:ODDS[KT(themeId,ti,it[1])]})));
 const secret=rows.filter(r=>r.ti>=7),boosted=rows.filter(r=>r.N>=BOOST_FROM&&r.ti<7),low=rows.filter(r=>r.N<BOOST_FROM);
-secret.forEach(r=>{const bn=r.ti===8?G.OMEGA_N:G.SECRET_N;r.p=isCreator(S)?1/(r.ti===8?G.CREATOR_OMEGA_N:G.CREATOR_SECRET_N):Math.min(Math.max(L,1)/bn,.01)});let bs=secret.reduce((a,r)=>a+r.p,0);
+secret.forEach(r=>{const bn=r.ti===8?G.OMEGA_N:G.SECRET_N;r.p=isCreator(S)?(.9/boosted.length)/(r.ti===8?25:5):Math.min(Math.max(L,1)/bn,.01)});let bs=secret.reduce((a,r)=>a+r.p,0);
 const cap=.9/boosted.length;
 boosted.forEach(r=>{r.p=L>=G.CREATOR_LUCK?cap:Math.min(L/r.N,cap);bs+=r.p});
 const lw=low.reduce((a,r)=>a+1/r.N,0);low.forEach(r=>r.p=(1-bs)*(1/r.N)/lw);
