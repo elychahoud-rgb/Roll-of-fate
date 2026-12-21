@@ -407,7 +407,7 @@ if(e.message==='Too fast'&&autoOn){timer=setTimeout(roll,300)}else{autoOn=false;
 return}
 setTimeout(()=>{
 clearInterval(spinI);$('emoji').classList.remove('spin');
-const r=j.result,ti=r.ti,t=TIERS[ti],it=t.items[r.j],mu=r.mu?MUT[r.mu]:null,eff=r.eff,oddsE=r.oddsE,isNew=r.isNew,gain=r.gain,drop=r.drop;
+const r=j.result,ti=r.ti,t=TIERS[ti],it=t.items[r.j],mu=r.mu?MUT[r.mu]:null,eff=r.eff,oddsE=ti>=7?Math.round(1/((G.dist(S,S.theme).find(x=>x.ti===ti&&x.j===r.j)||{p:1/r.oddsE}).p)):r.oddsE,isNew=r.isNew,gain=r.gain,drop=r.drop;
 const pk={ti,it};
 if(j.ver>=VER){S=j.state;VER=j.ver}
 $('emoji').textContent=it[0];$('emoji').classList.remove('pop');void $('emoji').offsetWidth;$('emoji').classList.add('pop');
