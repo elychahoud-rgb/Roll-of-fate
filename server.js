@@ -227,10 +227,13 @@ async function api(req, res, route) {
     const name = String(body.user || ''), pw = String(body.pass || '');
     if (!NAME_RE.test(name)) return fail(res, 400, 'Username: 3-16 letters, numbers or _');
     if (pw.length < 6 || pw.length > 64) return fail(res, 400, 'Password must be 6-64 characters');
+    const email = String(body.email || '').trim().toLowerCase();
+    if (email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail(res, 400, 'Enter a valid email address');
+    if (Object.values(db.users).some(u => u.email === email)) return fail(res, 409, 'That email is already used');
     if (db.users[key(name)]) { noteFail(ip); return fail(res, 409, 'That username is taken'); }
     if (Object.keys(db.users).length >= 5000) return fail(res, 503, 'Server is full');
     const salt = crypto.randomBytes(16).toString('hex');
-    db.users[key(name)] = { name, salt, hash: hashPw(pw, salt).toString('hex'), state: (() => { const st = G.fresh(); const p = (Array.isArray(body.themes) ? body.themes : []).filter((t, i, a) => G.THEMES[t] && a.indexOf(t) === i).slice(0, 11); if (p.length) { st.themes = p; st.theme = p[0]; } return st; })(), acc: Date.now(), ver: 0, friends: [], incoming: [], outgoing: [] };
+    db.users[key(name)] = { name, email, salt, hash: hashPw(pw, salt).toString('hex'), state: (() => { const st = G.fresh(); const p = (Array.isArray(body.themes) ? body.themes : []).filter((t, i, a) => G.THEMES[t] && a.indexOf(t) === i).slice(0, 11); if (p.length) { st.themes = p; st.theme = p[0]; } return st; })(), acc: Date.now(), ver: 0, friends: [], incoming: [], outgoing: [] };
     persist();
     return send(res, 200, { token: newSession(key(name)) });
   }

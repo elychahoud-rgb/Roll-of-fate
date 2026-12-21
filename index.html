@@ -477,11 +477,12 @@ if(!on)return;
 showTab('g');
 if(gateBuilt){$('ap').value='';return}
 gateBuilt=true;
-g.innerHTML='<div class="gbox"><h1>🎲 Roll of Fate</h1><div class="gsub">Sign in or create an account to play</div><input id="au" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="ap" type="password" placeholder="Password" autocomplete="current-password"><div class="gsub" style="margin:14px 0 8px">New here? Pick your favorite things</div><div class="gpick" id="gpick">'+Object.entries(THEMES).filter(([id])=>id!=='classic').map(([id,t])=>'<button data-p="'+id+'">'+t.e+' '+t.n+'</button>').join('')+'</div><div class="row"><button id="alog">Sign in</button><button id="areg" class="alt">Create account</button></div><div class="msg err" id="amsg"></div></div>';
+g.innerHTML='<div class="gbox"><h1>🎲 Roll of Fate</h1><div class="gsub">Sign in or create an account to play</div><input id="au" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="ap" type="password" placeholder="Password" autocomplete="current-password"><input id="ae" type="email" placeholder="Email (needed to create an account)" autocapitalize="none" autocomplete="email"><div class="gsub" style="margin:14px 0 8px">New here? Pick your favorite things</div><div class="gpick" id="gpick">'+Object.entries(THEMES).filter(([id])=>id!=='classic').map(([id,t])=>'<button data-p="'+id+'">'+t.e+' '+t.n+'</button>').join('')+'</div><div class="row"><button id="alog">Sign in</button><button id="areg" class="alt">Create account</button></div><div class="msg err" id="amsg"></div></div>';
 const go=async reg=>{const m=$('amsg');m.textContent='';const u=$('au').value.trim(),p=$('ap').value;
 if(!u||!p){m.textContent='Enter a username and password.';return}
+const em=$('ae').value.trim();if(reg&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){m.textContent='Enter a valid email to create an account.';return}
 if(reg&&!picks.length){m.textContent='Pick at least one favorite first.';return}
-try{const j=await api(reg?'register':'login',{user:u,pass:p,themes:reg?picks:undefined});setToken(j.token);VER=0;await loadMe(true)}
+try{const j=await api(reg?'register':'login',{user:u,pass:p,email:reg?em:undefined,themes:reg?picks:undefined});setToken(j.token);VER=0;await loadMe(true)}
 catch(e){m.textContent=e.message}};
 $('alog').onclick=()=>go(false);$('areg').onclick=()=>go(true);
 g.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const id=b.dataset.p;picks=picks.includes(id)?picks.filter(x=>x!==id):[...picks,id];b.classList.toggle('on',picks.includes(id))});
