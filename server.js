@@ -212,6 +212,7 @@ const ACTIONS = {
     if (!g.members.length) delete db.guilds[c.u.guild]; else if (g.owner === key(c.u.name)) g.owner = g.members[0];
     c.u.guild = ''; return { ok: true };
   },
+  'inv/upgrade': S => G.invUpgrade(S),
   'craft': (S, b) => G.craft(S, String(b.key || '')),
   'dshop/buy': (S, b, c) => G.buyShop(S, b.i, c.now),
   'boss/claim': (S, b, c) => {
