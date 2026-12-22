@@ -205,6 +205,10 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <div id="potions"></div>
 <h2>Vault <small style="font-size:11px;color:var(--mut);font-weight:400">for big spenders · permanent</small></h2>
 <div id="vault"></div>
+<h2>Daily shop <small style="font-size:11px;color:var(--mut);font-weight:400">3 cards · resets every day</small></h2>
+<div id="dshop"></div>
+<h2>Crafting <small style="font-size:11px;color:var(--mut);font-weight:400">5 copies → 1 card one rarity higher</small></h2>
+<div id="craft"></div>
 <h2>Upgrades</h2>
 <div id="ups"></div>
 <h2>Collections</h2>
@@ -342,15 +346,15 @@ try{const x=JSON.parse(localStorage.getItem('rof_auto'));if(x&&typeof x.tier==='
 function initAutoSet(){const sel=$('autotier');sel.innerHTML='<option value="-1">Never stop</option>'+TB.map((t,i)=>'<option value="'+i+'">'+t.n+(i===7?' (Secret)':i===8?' (Omega)':'')+'</option>').join('');sel.value=AUTOSET.tier;$('automut').checked=AUTOSET.mut;
 const sv=()=>{AUTOSET={tier:+sel.value,mut:$('automut').checked};try{localStorage.setItem('rof_auto',JSON.stringify(AUTOSET))}catch(e){}};sel.onchange=sv;$('automut').onchange=sv}
 const POTIONS=G.POTIONS;
-const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
+const bmss=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
 let biomeId='';
 function renderBiome(){
 const b=G.biome(Date.now()),el=$('biome');if(!el)return;
 if(b.id!==biomeId){if(biomeId&&TOKEN&&b.luck>=2)toast(b.e+' '+b.n+' has started! Luck x'+b.luck+', points x'+b.inc);biomeId=b.id;if(typeof render==='function'&&TOKEN)setTimeout(render,0)}
 const act2=POTIONS.filter(p=>G.potOn(S,p.id));
 el.style.borderColor=b.c;el.style.boxShadow='0 0 14px '+b.c+(b.id==='clear'?'00':'55');
-el.innerHTML='<div><b style="color:'+b.c+'">'+b.e+' '+b.n+'</b> <span style="color:var(--mut)">· luck x'+b.luck+' · points x'+b.inc+'</span></div><b>'+mmss(b.end-Date.now())+'</b>'
-+(act2.length?'<div class="pchips" style="flex-basis:100%;margin:0">'+act2.map(p=>'<span class="pchip" style="border-color:'+p.c+';color:'+p.c+'">'+p.e+' '+mmss(S.pot[p.id]-Date.now())+'</span>').join('')+'</div>':'');
+el.innerHTML='<div><b style="color:'+b.c+'">'+b.e+' '+b.n+'</b> <span style="color:var(--mut)">· luck x'+b.luck+' · points x'+b.inc+'</span></div><b>'+bmss(b.end-Date.now())+'</b>'
++(act2.length?'<div class="pchips" style="flex-basis:100%;margin:0">'+act2.map(p=>'<span class="pchip" style="border-color:'+p.c+';color:'+p.c+'">'+p.e+' '+bmss(S.pot[p.id]-Date.now())+'</span>').join('')+'</div>':'');
 el.style.flexWrap='wrap'}
 function renderExtra(){const el=$('extra');if(!el)return;el.textContent='🔥 Streak '+S.streak+' (best '+S.bestStreak+') · 🎁 '+S.chests+' · Pity: Divine '+fmt(S.pity.div)+'/'+fmt(G.PITY_DIV)+' · Secret '+fmt(S.pity.sec)+'/'+fmt(G.PITY_SEC)}
 let vaultSig='';
@@ -360,7 +364,7 @@ el.querySelectorAll('[data-v],[data-vm]').forEach(b=>b.onclick=async()=>{const j
 let potSig='';
 function renderPotions(){
 const sig=Math.min(S.credits,1e9)+'|'+(isCreator()?1:0)+'|'+POTIONS.map(p=>Math.floor((S.pot[p.id]||0)/1000)).join();if(sig===potSig&&!(S.pot&&Object.keys(S.pot).length))return;potSig=sig;
-$('potions').innerHTML=POTIONS.map(p=>'<div class="up"><div><b>'+p.e+' '+p.n+'</b><small>'+p.d+' · '+(p.dur/60)+' min'+(G.potOn(S,p.id)?' · active '+mmss(S.pot[p.id]-Date.now()):'')+'</small></div><button data-pot="'+p.id+'" '+(isCreator()||S.credits>=p.cost?'':'disabled')+'>'+(isCreator()?'FREE':'💳 '+p.cost)+'</button></div>').join('');
+$('potions').innerHTML=POTIONS.map(p=>'<div class="up"><div><b>'+p.e+' '+p.n+'</b><small>'+p.d+' · '+(p.dur/60)+' min'+(G.potOn(S,p.id)?' · active '+bmss(S.pot[p.id]-Date.now()):'')+'</small></div><button data-pot="'+p.id+'" '+(isCreator()||S.credits>=p.cost?'':'disabled')+'>'+(isCreator()?'FREE':'💳 '+p.cost)+'</button></div>').join('');
 $('potions').querySelectorAll('[data-pot]').forEach(b=>b.onclick=async()=>{const j=await act('potion/buy',{id:b.dataset.pot});if(!j.error)SFX.buy();potSig='';render()})}
 // ---- sound (synthesized with Web Audio, no files)
 let AC=null,MUTE=false;try{MUTE=localStorage.getItem('rof_mute')==='1'}catch(e){}
@@ -439,6 +443,7 @@ if(!r.ok){const e=new Error(j.error||('Error '+r.status));e.status=r.status;thro
 return j}
 function setToken(t){TOKEN=t;try{t?localStorage.setItem('rof_tok',t):localStorage.removeItem('rof_tok')}catch(e){}
 clearInterval(pollT);ME=null;if(t)pollT=setInterval(()=>loadMe(false),8000)}
+function flash(a,b){const d=document.createElement('div');d.className='toast';d.textContent=a+(b?' '+b:'');d.onclick=()=>d.remove();$('toasts').appendChild(d);try{SFX.buy()}catch(e){}setTimeout(()=>d.remove(),5000)}
 function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;d.onclick=()=>{d.remove();showPage('social')};$('toasts').appendChild(d);try{SFX.buy()}catch(e){}setTimeout(()=>d.remove(),7000)}
 function notify(prev,m){if(!prev||prev.user!==m.user)return;
 m.incoming.filter(n=>!prev.incoming.includes(n)).forEach(n=>toast('👥 '+n+' sent you a friend request'));
@@ -473,7 +478,7 @@ const sideText=sd=>{const a=Object.entries(sd.items||{}).map(([k,v])=>v+'x '+ite
 function renderAcct(){
 const a=$('acct');document.querySelectorAll('.soc').forEach(e=>e.style.display=TOKEN?'':'none');
 if(!TOKEN){a.innerHTML='';return}
-a.innerHTML='<div class="li" style="border:0;padding:0"><span style="display:flex;align-items:center;gap:10px">'+avHTML(S.avatar,40)+'<span>Signed in as <b>'+esc(ME?ME.user:'...')+'</b><br><small style="color:var(--mut)">'+AV[S.avatar].n+' · '+AVTITLE[S.avatar]+'</small></span></span><button id="aout" class="x">Sign out</button></div>';
+a.innerHTML='<div class="li" style="border:0;padding:0"><span style="display:flex;align-items:center;gap:10px">'+avHTML(S.avatar,40)+'<span>Signed in as <b>'+esc(ME?ME.user:'...')+'</b>'+(ME&&ME.titles&&ME.titles[ME.user]?' <span style="color:var(--gold2)">'+ME.titles[ME.user]+'</span>':'')+'<br><small style="color:var(--mut)">'+AV[S.avatar].n+' · '+AVTITLE[S.avatar]+'</small></span></span><button id="aout" class="x">Sign out</button></div>';
 $('aout').onclick=async()=>{try{await api('logout',{})}catch(e){}autoOn=false;clearTimeout(timer);setToken('');S=fresh();VER=0;renderAll()}}
 let gateBuilt=false,picks=[];
 function renderGate(){
@@ -497,7 +502,7 @@ const a=$('friends');if(!TOKEN||!ME){a.innerHTML='';return}
 const keep=$('fadd')?$('fadd').value:'';
 a.innerHTML='<div class="row" style="margin-top:0"><input id="fadd" placeholder="Add friend by username" autocapitalize="none"><button id="fbtn">Add</button></div><div class="msg" id="fmsg"></div>'+
 (ME.incoming.length?'<div class="sub">Friend requests</div>'+ME.incoming.map(n=>'<div class="li"><span style="display:flex;align-items:center;gap:8px">'+avHTML((ME.av||{})[n],34)+esc(n)+'</span><span><button data-fr="'+esc(n)+'" data-ok="1">Accept</button><button class="x" data-fr="'+esc(n)+'">Decline</button></span></div>').join(''):'')+
-'<div class="sub">Your friends ('+ME.friends.length+')</div>'+(ME.friends.length?ME.friends.map(n=>'<div class="li"><span style="display:flex;align-items:center;gap:8px">'+avHTML((ME.av||{})[n],34)+esc(n)+'</span><span><button data-tr="'+esc(n)+'">Trade</button><button class="x" data-rm="'+esc(n)+'">Remove</button></span></div>').join(''):'<div class="msg">No friends yet.</div>')+
+'<div class="sub">Your friends ('+ME.friends.length+')</div>'+(ME.friends.length?ME.friends.map(n=>'<div class="li"><span style="display:flex;align-items:center;gap:8px">'+avHTML((ME.av||{})[n],34)+esc(n)+((ME.titles||{})[n]?' <small style="color:var(--gold2)">'+ME.titles[n]+'</small>':'')+'</span><span><button data-tr="'+esc(n)+'">Trade</button><button class="x" data-rm="'+esc(n)+'">Remove</button></span></div>').join(''):'<div class="msg">No friends yet.</div>')+
 (ME.outgoing.length?'<div class="msg">Waiting for: '+ME.outgoing.map(esc).join(', ')+'</div>':'');
 $('fadd').value=keep;
 $('fbtn').onclick=async()=>{const v=$('fadd').value.trim();if(!v)return;try{await api('friend/request',{user:v});$('fadd').value='';await loadMe(false);$('fmsg').textContent='Request sent.'}catch(e){$('fmsg').textContent=e.message}};
@@ -603,6 +608,7 @@ return '<div class="up"><div><b>'+q.t+'</b><small>'+p+' / '+q.n+' · +'+q.r+' cr
 const done=ACH.filter(a=>a.ok(S));
 h+='<h2>Achievements ('+done.length+'/'+ACH.length+')</h2><div class="achgrid">'+ACH.slice().sort((a,b)=>((b.ok(S)&&S.ach[b.id]!==2)-(a.ok(S)&&S.ach[a.id]!==2))||((a.ok(S)&&S.ach[a.id]===2)-(b.ok(S)&&S.ach[b.id]===2))).map(a=>{const ok=a.ok(S),cl=S.ach[a.id]===2;
 return '<div class="up" style="'+(ok?'':'opacity:.55')+'"><div><b>'+(cl?'✅ ':ok?'🎁 ':'🔒 ')+a.n+'</b><small>'+a.d+' · +'+fmt(a.r)+' credits</small></div><button data-a="'+a.id+'" '+(ok&&!cl?'':'disabled')+'>'+(cl?'Done':ok?'Claim':'Locked')+'</button></div>'}).join('');
+h+='</div><h2>Boss fight</h2><div class="box" id="bossbox">'+bossHTML()+'</div>';
 const g=$('goals');g.innerHTML=h;
 const rbGo=(m)=>{if(S.rbSure!==m){S.rbSure=m;renderGoals(true);setTimeout(()=>{S.rbSure=0;if(curPage==='goals')renderGoals(true)},4000);return}S.rbSure=0;doRebirth(m===2)};$('rbbtn').onclick=()=>rbGo(1);$('rbmax').onclick=()=>rbGo(2);
 g.querySelectorAll('[data-flip]').forEach(b=>b.onclick=async()=>{const j=await act('flip',{bet:b.dataset.flip});if(!j.error){SFX.reveal(j.win?5:1);try{navigator.vibrate&&navigator.vibrate(j.win?[40,30,80]:30)}catch(e){}}render();renderGoals(true);$('flipmsg').textContent=j.error||(j.win?'🪙 You won '+fmt(j.bet)+' points!':'💀 You lost '+fmt(j.bet)+' points.')});
@@ -619,10 +625,45 @@ let ranksT=null;
 async function loadRanks(){clearTimeout(ranksT);if(curPage!=='ranks')return;
 const el=$('ranks');let d;try{d=await api('leaderboard')}catch(e){el.innerHTML='<div class="msg">Could not load the leaderboard. '+esc(e.message||'')+'</div>';return}
 const me=ME?ME.user:'';
-const sec=(title,rows,fmtv,rk)=>'<h2>'+title+'</h2><div class="box">'+(rows.length?rows.map((r,i)=>'<div class="li" style="'+(r.name===me?'background:#232748;border-radius:8px;padding:6px':'')+'"><span style="display:flex;align-items:center;gap:8px"><b style="width:22px">'+(i<3?['🥇','🥈','🥉'][i]:(i+1))+'</b>'+avHTML(r.av,30)+esc(r.name)+'</span><b>'+fmtv(r.v)+'</b></div>').join(''):'<div class="msg">Nobody yet.</div>')+(rk?'<div class="msg">Your rank: #'+rk+'</div>':'')+'</div>';
-el.innerHTML=sec('Top earners (points per second)',d.ips,v=>'+'+fmt(v)+'/s',d.me.ips)+sec('Most rebirths',d.rebirths,v=>'🔁 '+v,d.me.rebirths)+
+const sec=(title,rows,fmtv,rk)=>'<h2>'+title+'</h2><div class="box">'+(rows.length?rows.map((r,i)=>'<div class="li" style="'+(r.name===me?'background:#232748;border-radius:8px;padding:6px':'')+'"><span style="display:flex;align-items:center;gap:8px"><b style="width:22px">'+(i<3?['🥇','🥈','🥉'][i]:(i+1))+'</b>'+avHTML(r.av,30)+esc(r.name)+(r.t?' <small style="color:var(--gold2)">'+r.t+'</small>':'')+'</span><b>'+fmtv(r.v)+'</b></div>').join(''):'<div class="msg">Nobody yet.</div>')+(rk?'<div class="msg">Your rank: #'+rk+'</div>':'')+'</div>';
+el.innerHTML=sec('Season '+new Date().toISOString().slice(0,7)+' (top 3 win Champion + 5,000 credits)',d.season,v=>'🏅 '+fmt(v),d.me.season)+sec('Top earners (points per second)',d.ips,v=>'+'+fmt(v)+'/s',d.me.ips)+sec('Most rebirths',d.rebirths,v=>'🔁 '+v,d.me.rebirths)+
 sec('Rarest pulls',d.rare,v=>{const t=Math.floor(v/1e6)-1,m=v%1e6,mu=MUTS.find(x=>x.o===m);return (mu?mu.i+' ':'')+TB[t].n},d.me.rare);
 ranksT=setTimeout(loadRanks,20000)}
+
+
+// ---- boss fights
+let BOSS=null,BOSST=0,bossBusy=0;
+function bossHTML(){
+if(!BOSS)return '<div class="msg">Looking for a boss…</div>';
+const el=Date.now()-BOSST,b=BOSS.boss;let o='';
+(BOSS.claim||[]).forEach(c=>{o+='<button data-bclaim="'+c.slot+'" style="background:#2a8a4a;font-weight:700;width:100%;margin-bottom:8px">🎁 Claim reward: '+c.e+' '+esc(c.n)+' was defeated!</button>'});
+if(!BOSS.active||BOSS.left-el<=0&&BOSS.active){const nx=BOSS.active?0:BOSS.next-el;
+return o+'<div style="text-align:center;font-size:44px">'+b.e+'</div><div class="msg" style="text-align:center;word-break:normal">'+(nx>0?'Next boss: <b>'+esc(b.n)+'</b> arrives in <b>'+bmss(nx)+'</b>. A new boss spawns every 30 minutes and stays for 10.':'A new boss is coming…')+'</div>'}
+const pct=Math.max(0,Math.min(100,100*BOSS.hp/b.max)),dead=BOSS.hp<=0;
+return o+'<div style="text-align:center;font-size:48px;line-height:1.1">'+b.e+'</div><div style="text-align:center"><b>'+esc(b.n)+'</b> · '+bmss(BOSS.left-el)+' left</div>'+
+'<div style="height:16px;border-radius:9px;background:#2a1030;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#ff4d6d,#ffb02e)"></div></div>'+
+'<div class="msg" style="text-align:center;word-break:normal">'+(dead?'<b>Defeated!</b> Claim your reward above.':fmt(BOSS.hp)+' / '+fmt(b.max)+' HP')+' · your damage: '+fmt(BOSS.my||0)+'</div>'+
+'<button data-hit="1" '+(dead?'disabled':'')+' style="width:100%;font-size:18px;padding:12px;background:linear-gradient(180deg,#ff6b6b,#c0334d);font-weight:800">⚔️ Attack (−'+fmt(BOSS.dmg)+')</button>'+
+((BOSS.top||[]).length?'<div class="sub">Top damage</div>'+BOSS.top.map((t,i)=>'<div class="li"><span>'+(i+1)+'. '+esc(t.name)+'</span><b>'+fmt(t.d)+'</b></div>').join(''):'')}
+async function bossPoll(){if(!TOKEN||curPage!=='goals')return;try{BOSS=await api('boss/state');BOSST=Date.now();renderGoals()}catch(e){}}
+setInterval(bossPoll,2500);
+document.addEventListener('pointerdown',async e=>{const b=e.target.closest&&e.target.closest('[data-hit]');if(!b||bossBusy)return;bossBusy=1;
+try{BOSS=await api('boss/hit',{});BOSST=Date.now();if(navigator.vibrate)navigator.vibrate(12);renderGoals()}catch(er){}
+setTimeout(()=>bossBusy=0,600)});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-bclaim]');if(!b)return;const j=await act('boss/claim',{slot:+b.dataset.bclaim});
+if(j.error){return}flash('🎁 Boss reward','+'+fmt(j.credits)+' credits, +'+fmt(j.points)+' points, +'+j.chests+' chests'+(j.top?' (top damage bonus!)':''));bossPoll();render()});
+// ---- daily shop and crafting
+let dsSig='',crSig='';
+function renderDShop(){const el=$('dshop');if(!el)return;const now=Date.now(),day=G.dayStr(now),bought=S.shop.day===day?S.shop.b:[0,0,0];
+const sig=day+bought.join('')+Math.floor(S.credits)+S.rank;if(sig===dsSig)return;dsSig=sig;
+el.innerHTML=G.shopOffers(now).map((o,i)=>'<div class="up"><div><b>'+o.e+' '+esc(o.name)+'</b><small>'+TB[o.ti].n+' · '+THEMES[o.th].n+'</small></div><button data-ds="'+i+'" '+(bought[i]||(!isCreator()&&S.credits<o.price)?'disabled':'')+'>'+(bought[i]?'Sold out':isCreator()?'Free':fmt(o.price)+' cr')+'</button></div>').join('')}
+function renderCraft(){const el=$('craft');if(!el)return;const list=Object.keys(S.found).filter(k=>!k.includes('*')&&S.found[k]>=G.CRAFT_N).map(k=>({k,p:G.parseKey(k)})).filter(x=>x.p&&x.p.ti<=5);
+const sig=list.map(x=>x.k+S.found[x.k]).join();if(sig===crSig)return;crSig=sig;
+el.innerHTML=list.length?list.map(x=>'<div class="up"><div><b>'+x.p.it[0]+' '+esc(x.p.it[1])+' ×'+S.found[x.k]+'</b><small>'+TB[x.p.ti].n+' → random '+TB[x.p.ti+1].n+'</small></div><button data-cr="'+esc(x.k)+'">Craft</button></div>').join(''):'<div class="msg">Collect 5 copies of any card below Divine (not mutated) to craft one rarity higher.</div>'}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ds],[data-cr]');if(!b||busy)return;
+if(b.dataset.ds!==undefined){const j=await act('dshop/buy',{i:+b.dataset.ds});if(!j.error&&true)flash('🛒 Bought',j.e+' '+j.name)}
+else{const j=await act('craft',{key:b.dataset.cr});if(!j.error&&true)flash('🧩 Crafted',j.e+' '+j.name+' ('+TB[j.ti].n+')'+(j.isNew?' NEW!':''))}
+dsSig=crSig='';render()});
 
 function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('extra').textContent='';$('stage').style.boxShadow='none';$('stage').style.background='';$('stage').style.borderColor=''}
 function renderThemes(){
@@ -634,7 +675,7 @@ $('thsel').onchange=async()=>{const v=$('thsel').value;if(v==='__more'){themeSig
 if($('thbtn'))$('thbtn').onclick=async()=>{if(busy)return;const j=await act('theme/unlock',{id:$('thadd').value});if(j.error){$('thmsg').textContent=j.error;return}resetStage();render();renderStaff()}}
 function render(){
 const r=rk();
-renderAvatars();renderPotions();renderVault();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
+renderAvatars();renderPotions();renderVault();renderDShop();renderCraft();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();
@@ -794,8 +835,8 @@ function cols(p){var cs=getComputedStyle(p);if(cs.display!=='grid')return 1;retu
 function pager(pg){var p=pg.querySelector(':scope>.pager');if(!p){p=document.createElement('div');p.className='pager';p.innerHTML='<button data-d="-1" aria-label="Previous">\u2039</button><div class="dots"></div><button data-d="1" aria-label="Next">\u203A</button>';pg.appendChild(p);
 p.onclick=function(e){var b=e.target.closest('button');if(b)go(pg,+b.dataset.d)}}return p}
 function go(pg,d){idx[pg.id]=(idx[pg.id]||0)+d;build(pg)}
-var HUBP={'p-shop':1,'p-goals':1,'p-social':1,'p-more':1},sel={};
-var ICON={Rebirth:'\ud83d\udd01','Mystery':'\ud83c\udf81',Jackpot:'\ud83c\udfb0',Fate:'\ud83e\ude99',Daily:'\ud83d\udcc5','Daily quests':'\ud83c\udfaf',Achievements:'\ud83c\udfc6',Avatars:'\ud83c\udfad',Potions:'\ud83e\uddea',Vault:'\ud83d\udc8e',Upgrades:'\u2b06\ufe0f',Collections:'\ud83d\udcda',Account:'\ud83d\udc64',Friends:'\ud83d\udc65',Trading:'\ud83d\udd04',Auto:'\u2699\ufe0f',Redeem:'\ud83c\udf9f\ufe0f',Staff:'\ud83d\udee1\ufe0f'};
+var HUBP={'p-shop':1,'p-goals':1,'p-social':1,'p-more':1,'p-ranks':1},sel={};
+var ICON={'Daily shop':'\ud83d\uded2',Rebirth:'\ud83d\udd01','Mystery':'\ud83c\udf81',Jackpot:'\ud83c\udfb0',Fate:'\ud83e\ude99',Daily:'\ud83d\udcc5','Daily quests':'\ud83c\udfaf',Achievements:'\ud83c\udfc6',Avatars:'\ud83c\udfad',Potions:'\ud83e\uddea',Vault:'\ud83d\udc8e',Upgrades:'\u2b06\ufe0f',Boss:'\ud83d\udc32',Daily:'\ud83d\udcc5',Crafting:'\ud83e\udde9',Season:'\ud83c\udfc5',Top:'\ud83d\udcb0',Most:'\ud83d\udd01',Rarest:'\ud83d\udc8e',Collections:'\ud83d\udcda',Account:'\ud83d\udc64',Friends:'\ud83d\udc65',Trading:'\ud83d\udd04',Auto:'\u2699\ufe0f',Redeem:'\ud83c\udf9f\ufe0f',Staff:'\ud83d\udee1\ufe0f'};
 function label(h){var t=(h.firstChild&&h.firstChild.textContent||h.textContent).trim();return t.replace(/\s*\(.*$/,'')}
 function icon(l){if(l==='Daily quests')return ICON[l];var k=Object.keys(ICON).filter(function(k){return l.indexOf(k)===0}).sort(function(a,b){return b.length-a.length})[0];return ICON[k]||'\u2728'}
 function secs(pg){var hs=[].filter.call(pg.querySelectorAll('h2'),function(h){return !h.closest('.hub,.hubback')&&h.style.display!=='none'});if(hs.length<2)return null;var par=hs[0].parentElement;if(!hs.every(function(h){return h.parentElement===par}))return null;

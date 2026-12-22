@@ -177,7 +177,7 @@ const ACH=G.ACH=[
 {id:'th3',n:'Collector',d:'Unlock 3 collections',r:100,ok:S=>S.themes.length>=3},
 {id:'th6',n:'Hoarder',d:'Unlock 6 collections',r:400,ok:S=>S.themes.length>=6}];
 
-G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},pot:{},pity:{div:0,sec:0},streak:0,bestStreak:0,chests:0,chestsOpened:0,wheel:{last:''},vault:{inc:0,luck:0},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}}});
+G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},pot:{},pity:{div:0,sec:0},streak:0,bestStreak:0,chests:0,chestsOpened:0,wheel:{last:''},vault:{inc:0,luck:0},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}},sea:{m:'',s:0},shop:{day:'',b:[0,0,0]},bc:[]});
 const num=(v,max)=>{v=Number(v);return Number.isFinite(v)&&v>0?Math.min(v,max||1e300):0};
 // Make any state object valid (used for old accounts too).
 G.norm=function(x){
@@ -194,6 +194,9 @@ const a={};if(S.ach&&typeof S.ach==='object')for(const x of ACH)if(S.ach[x.id]==
 const d=S.daily||{};S.daily={last:typeof d.last==='string'?d.last.slice(0,10):'',streak:Math.floor(num(d.streak,1e5))};
 const q=S.q||{};const pr={},cl={};for(const k of ['rolls','rare','epic','mut'])pr[k]=Math.floor(num(q.prog&&q.prog[k],1e9));for(const x of QPOOL)if(q.claimed&&q.claimed[x.id])cl[x.id]=1;
 S.q={day:typeof q.day==='string'?q.day.slice(0,10):'',prog:pr,claimed:cl};
+const se=S.sea||{};S.sea={m:typeof se.m==='string'?se.m.slice(0,7):'',s:Math.floor(num(se.s,1e15))};
+const sh=S.shop||{};S.shop={day:typeof sh.day==='string'?sh.day.slice(0,10):'',b:[0,1,2].map(i=>sh.b&&sh.b[i]?1:0)};
+S.bc=(Array.isArray(S.bc)?S.bc:[]).filter(Number.isInteger).slice(-12);
 return S};
 const isCreator=S=>S.rank==='creator';G.isCreator=isCreator;
 G.CREATOR_LUCK=1e6;
@@ -268,6 +271,32 @@ G.trackHi=S=>{S.ips=G.income(S);S.hi.ips=Math.max(S.hi.ips||0,S.ips)};
 const addProg=(S,k,now)=>{G.ensureDay(S,now);S.q.prog[k]=(S.q.prog[k]||0)+1};
 // ---- actions. Each returns {error} or {ok:true,...} and changes S in place.
 G.STREAK_BONUS={10:10,25:50,50:250,100:1000,250:5000};
+
+// ---- seasons (calendar month), titles, crafting, daily shop
+G.monthStr=now=>new Date(now).toISOString().slice(0,7);
+G.seaAdd=(S,now,n)=>{const m=G.monthStr(now);if(S.sea.m!==m)S.sea={m,s:0};S.sea.s+=Math.max(0,Math.floor(n))};
+G.title=(S,champ)=>{const r=S.rebirths||0,t=S.hi?S.hi.tier:-1;
+if(champ)return '🏅 Season Champion';
+if(t>=8)return '🔱 Omega Hunter';
+const rt=r>=1000?'👑 Immortal':r>=500?'🌠 Mythic Soul':r>=100?'♾️ Eternal':r>=50?'🌟 Ascended':r>=10?'🔥 Phoenix':r>=1?'🔁 Reborn':'';
+if(rt)return rt;return t>=7?'🕳️ Secret Finder':''};
+G.parseKey=k=>{const m=String(k).match(/^(?:([a-z]+)\.)?(\d)-(.+)$/);if(!m)return null;const th=m[1]||'classic',ti=+m[2],T=THEMES[th];if(!T||!T.items[ti])return null;const j=T.items[ti].findIndex(x=>x[1]===m[3]);return j<0?null:{th,ti,j,it:T.items[ti][j]}};
+G.CRAFT_N=5;
+G.craft=function(S,key){const p=G.parseKey(key);if(!p||String(key).includes('*'))return {error:'That card cannot be crafted'};
+if(p.ti>5)return {error:'Divine and above cannot be crafted'};if((S.found[key]||0)<G.CRAFT_N)return {error:'You need '+G.CRAFT_N+' copies'};
+S.found[key]-=G.CRAFT_N;if(!S.found[key])delete S.found[key];
+const arr=THEMES[p.th].items[p.ti+1],j=Math.floor(G.rnd()*arr.length),nk=KT(p.th,p.ti+1,arr[j][1]);
+const isNew=!S.found[nk];S.found[nk]=(S.found[nk]||0)+1;S.hi.tier=Math.max(S.hi.tier,p.ti+1);G.trackHi(S);
+return {ok:true,ti:p.ti+1,j,key:nk,isNew,e:arr[j][0],name:arr[j][1]}};
+G.SHOP_PRICE=[400,6000,40000,400000];
+G.shopOffers=now=>{const day=Math.floor(now/864e5),ids=Object.keys(THEMES).sort();
+const h=n=>{let x=(day*2654435761+n*40503)>>>0;x^=x>>>13;x=Math.imul(x,1274126177)>>>0;return (x^(x>>>16))>>>0};
+const mk=(n,ti,price)=>{const th=ids[h(n)%ids.length],arr=THEMES[th].items[ti],j=h(n+9)%arr.length;return {th,ti,j,e:arr[j][0],name:arr[j][1],price,key:KT(th,ti,arr[j][1])}};
+const sec=h(5)%2===0;return [mk(1,3,G.SHOP_PRICE[0]),mk(2,5,G.SHOP_PRICE[1]),sec?mk(3,7,G.SHOP_PRICE[3]):mk(3,6,G.SHOP_PRICE[2])]};
+G.buyShop=function(S,i,now){i=Math.floor(Number(i));if(!(i>=0&&i<3))return {error:'Bad item'};const d=dayStr(now);if(S.shop.day!==d)S.shop={day:d,b:[0,0,0]};
+if(S.shop.b[i])return {error:'Already bought today'};const o=G.shopOffers(now)[i];
+if(S.rank!=='creator'){if(S.credits<o.price)return {error:'Not enough credits'};S.credits-=o.price}
+S.shop.b[i]=1;S.found[o.key]=(S.found[o.key]||0)+1;S.hi.tier=Math.max(S.hi.tier,o.ti);G.trackHi(S);return {ok:true,name:o.name,e:o.e}};
 G.CHEST_ODDS=1/60;
 G.roll=function(S,now){
 const th=S.theme;S.pity.div++;S.pity.sec++;
@@ -280,7 +309,7 @@ const gain=Math.ceil(t.v*G.bonusM(S));S.coins+=gain;S.rolls++;
 const mu=G.pickMut(S),k=KT(th,ti,it[1])+(mu?'*'+mu.id:'');
 const isNew=!S.found[k];S.found[k]=(S.found[k]||0)+1;
 S.hi.tier=Math.max(S.hi.tier,ti);if(mu)S.hi.mut=Math.max(S.hi.mut,mu.o);
-addProg(S,'rolls',now);if(ti>=2)addProg(S,'rare',now);if(ti>=3)addProg(S,'epic',now);if(mu)addProg(S,'mut',now);
+G.seaAdd(S,now,(ti+1)*(ti+1));addProg(S,'rolls',now);if(ti>=2)addProg(S,'rare',now);if(ti>=3)addProg(S,'epic',now);if(mu)addProg(S,'mut',now);
 let drop=(G.CR_DROP[ti]||0)+(mu?G.MUT_DROP[mu.id]:0);
 // lucky streak: consecutive non-Common pulls
 let streakBonus=0,streakCr=0;

@@ -110,7 +110,45 @@ function meView(k, u) {
   const nm = x => db.users[x] ? db.users[x].name : x;
   const av = {};
   [].concat(u.friends, u.incoming, u.outgoing).forEach(x => { const o = db.users[x]; if (o && o.state && o.state.avatar) av[o.name] = o.state.avatar; });
-  return { user: u.name, needEmail: !u.email, ver: u.ver, state: u.state, av, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
+  const titles = {}; [u.name].concat(u.friends.map(nm)).forEach(n => { const o = db.users[key(n)]; if (o && o.state) titles[n] = G.title(o.state, o.champ); });
+  return { user: u.name, titles, needEmail: !u.email, ver: u.ver, state: u.state, av, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
+}
+
+
+// ---- boss fights: a boss appears for 10 minutes every 30 minutes; all players share its health.
+const BOSSES = [
+  { n: 'Slime King', e: '👑', hp: 6000 }, { n: 'Stone Golem', e: '🗿', hp: 15000 }, { n: 'Frost Wyrm', e: '🐉', hp: 40000 },
+  { n: 'Shadow Reaper', e: '💀', hp: 100000 }, { n: 'Storm Titan', e: '⚡', hp: 250000 }, { n: 'Void Devourer', e: '🌀', hp: 600000 },
+  { n: 'Cosmic Leviathan', e: '🐙', hp: 1500000 }
+];
+const BOSS_PERIOD = 30 * 60000, BOSS_LEN = 10 * 60000;
+const bossDmg = S => Math.max(1, Math.floor(10 * (1 + S.rebirths * 0.5) * (1 + S.lv.bonus * 0.25) * (1 + Math.log10(1 + (S.ips || 0)))));
+function bossRun(slot) {
+  if (!db.boss) db.boss = {};
+  if (!db.boss[slot]) {
+    db.boss[slot] = { hp: BOSSES[slot % BOSSES.length].hp, dmg: {} };
+    Object.keys(db.boss).map(Number).sort((a, z) => a - z).slice(0, -6).forEach(x => delete db.boss[x]);
+  }
+  return db.boss[slot];
+}
+function bossView(u, now) {
+  const slot = Math.floor(now / BOSS_PERIOD), into = now % BOSS_PERIOD, active = into < BOSS_LEN;
+  const b = BOSSES[slot % BOSSES.length], run = active ? bossRun(slot) : null;
+  const claim = Object.keys(db.boss || {}).map(Number).filter(x => db.boss[x].hp <= 0 && db.boss[x].dmg[u.name] > 0 && !u.state.bc.includes(x)).map(x => ({ slot: x, n: BOSSES[x % BOSSES.length].n, e: BOSSES[x % BOSSES.length].e }));
+  const out = { active, next: active ? 0 : BOSS_PERIOD - into, left: active ? BOSS_LEN - into : 0, slot, boss: { n: b.n, e: b.e, max: b.hp }, claim, dmg: bossDmg(u.state) };
+  if (run) { out.hp = Math.max(0, run.hp); out.my = run.dmg[u.name] || 0; out.top = Object.entries(run.dmg).sort((a, z) => z[1] - a[1]).slice(0, 5).map(([name, d]) => ({ name, d })); }
+  return out;
+}
+// ---- seasons: the top 3 of last month become Season Champions
+function settleSeason(now) {
+  const d = new Date(now); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1);
+  const prev = d.toISOString().slice(0, 7);
+  if (!db.champs) db.champs = {};
+  if (db.champs[prev]) return;
+  const rows = Object.values(db.users).filter(x => x.state && x.state.sea && x.state.sea.m === prev && x.state.sea.s > 0).sort((a, z) => z.state.sea.s - a.state.sea.s).slice(0, 3);
+  db.champs[prev] = rows.map(x => x.name);
+  rows.forEach(x => { x.champ = (x.champ || 0) + 1; x.state.credits += 5000; x.ver++; });
+  persist();
 }
 
 // ---- game actions (the server is the only place game state changes)
@@ -142,6 +180,18 @@ const ACTIONS = {
   'theme/set': (S, b) => G.setTheme(S, String(b.id)),
   'flip': (S, b) => G.flip(S, b.bet),
   'chest/open': S => G.openChest(S),
+  'craft': (S, b) => G.craft(S, String(b.key || '')),
+  'dshop/buy': (S, b, c) => G.buyShop(S, b.i, c.now),
+  'boss/claim': (S, b, c) => {
+    const slot = Math.floor(+b.slot), run = db.boss && db.boss[slot];
+    if (!run || run.hp > 0 || !(run.dmg[c.u.name] > 0)) return { error: 'Nothing to claim' };
+    if (S.bc.includes(slot)) return { error: 'Already claimed' };
+    const bi = slot % BOSSES.length, tier = bi + 1;
+    const top = Object.entries(run.dmg).sort((a, z) => z[1] - a[1])[0][0] === c.u.name;
+    const cr = 150 * tier * (top ? 2 : 1), pts = Math.max(1000, Math.ceil(G.income(S) * 600 * tier)), ch = tier + (top ? 2 : 0);
+    S.credits += cr; S.coins += pts; S.chests = Math.min(999, S.chests + ch); S.bc.push(slot);
+    return { ok: true, credits: cr, points: pts, chests: ch, top };
+  },
   'wheel/spin': (S, b, c) => G.spinWheel(S, c.now),
   'vault/buy': (S, b) => G.buyVault(S, String(b.id), !!b.max),
   'potion/buy': (S, b) => G.buyPotion(S, String(b.id)),
@@ -253,6 +303,16 @@ async function api(req, res, route) {
 
   if (route === 'logout') { delete db.sessions[(req.headers.authorization || '').slice(7)]; persist(); return send(res, 200, { ok: true }); }
   if (route === 'me') return send(res, 200, meView(k, u));
+  if (route === 'boss/state') { settleSeason(Date.now()); return send(res, 200, bossView(u, Date.now())); }
+  if (route === 'boss/hit') {
+    const now = Date.now(); settleSeason(now);
+    const v = bossView(u, now); if (!v.active) return fail(res, 400, 'No boss right now');
+    if (now - (u.lastHit || 0) < 650) return fail(res, 429, 'Too fast');
+    const run = bossRun(v.slot); if (run.hp <= 0) return fail(res, 400, 'Already defeated');
+    u.lastHit = now; const d = Math.min(v.dmg, run.hp);
+    run.hp -= d; run.dmg[u.name] = (run.dmg[u.name] || 0) + d; G.seaAdd(u.state, now, d / 50); persist();
+    return send(res, 200, Object.assign(bossView(u, now), { hit: d }));
+  }
   if (route === 'email/set') {
     if (u.email) return fail(res, 400, 'Email already set');
     const email = String(body.email || '').trim().toLowerCase();
@@ -288,12 +348,13 @@ async function api(req, res, route) {
   }
   if (Object.prototype.hasOwnProperty.call(ACTIONS, route)) return runAction(route, body, k, u, ip, res);
   if (route === 'leaderboard') {
-    const all = Object.values(db.users).filter(x => x.state).map(x => ({ name: x.name, av: x.state.avatar || 'rookie', s: x.state }));
+    settleSeason(Date.now()); const mon = G.monthStr(Date.now());
+    const all = Object.values(db.users).filter(x => x.state).map(x => ({ name: x.name, av: x.state.avatar || 'rookie', s: x.state, t: G.title(x.state, x.champ) }));
     const rareKey = s => (s.hi && s.hi.tier >= 0 ? (s.hi.tier + 1) * 1e6 + (s.hi.mut || 0) : 0);
-    const cats = { ips: s => s.ips || 0, rebirths: s => s.rebirths || 0, rare: rareKey };
+    const cats = { season: s => (s.sea && s.sea.m === mon ? s.sea.s : 0), ips: s => s.ips || 0, rebirths: s => s.rebirths || 0, rare: rareKey };
     const out = { me: {} };
     for (const [c, f] of Object.entries(cats)) {
-      const rows = all.map(x => ({ name: x.name, av: x.av, v: f(x.s) })).filter(r => r.v > 0).sort((a, b) => b.v - a.v);
+      const rows = all.map(x => ({ name: x.name, av: x.av, t: x.t, v: f(x.s) })).filter(r => r.v > 0).sort((a, b) => b.v - a.v);
       out[c] = rows.slice(0, 10);
       const i = rows.findIndex(r => r.name === u.name);
       out.me[c] = i >= 0 ? i + 1 : 0;
