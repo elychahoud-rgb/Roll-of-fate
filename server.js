@@ -121,8 +121,10 @@ const BOSSES = [
   { n: 'Shadow Reaper', e: '💀', hp: 100000 }, { n: 'Storm Titan', e: '⚡', hp: 250000 }, { n: 'Void Devourer', e: '🌀', hp: 600000 },
   { n: 'Cosmic Leviathan', e: '🐙', hp: 1500000 }
 ];
+const BOSS_MODS = [{ id: '', n: '', dm: 1, rw: 1 }, { id: 'armor', n: '🛡️ Armored (damage ÷2, rewards ×1.75)', dm: 0.5, rw: 1.75 }, { id: 'frenzy', n: '🔥 Frenzied (damage ×2, rewards ×0.75)', dm: 2, rw: 0.75 }, { id: 'gold', n: '💰 Golden (rewards ×2)', dm: 1, rw: 2 }];
+const bossMod = slot => BOSS_MODS[Math.floor(slot / BOSSES.length) % BOSS_MODS.length];
 const BOSS_PERIOD = 30 * 60000, BOSS_LEN = 10 * 60000;
-const bossDmg = S => Math.max(1, Math.floor(10 * (1 + S.rebirths * 0.5) * (1 + S.lv.bonus * 0.25) * (1 + Math.log10(1 + (S.ips || 0)))));
+const bossDmg = (S, slot) => Math.max(1, Math.floor(10 * (1 + S.rebirths * 0.5) * (1 + S.lv.bonus * 0.25) * (1 + Math.log10(1 + (S.ips || 0))) * (1 + G.petB(S, 'boss')) * (1 + 0.05 * S.gb) * G.event(Date.now()).boss * bossMod(slot).dm));
 function bossRun(slot) {
   if (!db.boss) db.boss = {};
   if (!db.boss[slot]) {
@@ -135,7 +137,7 @@ function bossView(u, now) {
   const slot = Math.floor(now / BOSS_PERIOD), into = now % BOSS_PERIOD, active = into < BOSS_LEN;
   const b = BOSSES[slot % BOSSES.length], run = active ? bossRun(slot) : null;
   const claim = Object.keys(db.boss || {}).map(Number).filter(x => db.boss[x].hp <= 0 && db.boss[x].dmg[u.name] > 0 && !u.state.bc.includes(x)).map(x => ({ slot: x, n: BOSSES[x % BOSSES.length].n, e: BOSSES[x % BOSSES.length].e }));
-  const out = { active, next: active ? 0 : BOSS_PERIOD - into, left: active ? BOSS_LEN - into : 0, slot, boss: { n: b.n, e: b.e, max: b.hp }, claim, dmg: bossDmg(u.state) };
+  const out = { active, next: active ? 0 : BOSS_PERIOD - into, left: active ? BOSS_LEN - into : 0, slot, boss: { n: b.n, e: b.e, max: b.hp }, claim, dmg: bossDmg(u.state, slot), mod: bossMod(slot).n, ev: { n: G.event(now).n, e: G.event(now).e, d: G.event(now).d } };
   if (run) { out.hp = Math.max(0, run.hp); out.my = run.dmg[u.name] || 0; out.top = Object.entries(run.dmg).sort((a, z) => z[1] - a[1]).slice(0, 5).map(([name, d]) => ({ name, d })); }
   return out;
 }
@@ -150,6 +152,12 @@ function settleSeason(now) {
   rows.forEach(x => { x.champ = (x.champ || 0) + 1; x.state.credits += 5000; x.ver++; });
   persist();
 }
+
+
+// ---- guilds
+const guildOf = u => (u.guild && db.guilds && db.guilds[u.guild]) || null;
+const guildSize = u => { const g = guildOf(u); return g ? Math.min(20, g.members.length) : 0; };
+const guildName = n => String(n || '').trim().replace(/\s+/g, ' ');
 
 // ---- game actions (the server is the only place game state changes)
 const hashHex = t => crypto.createHash('sha256').update(t).digest('hex');
@@ -180,6 +188,30 @@ const ACTIONS = {
   'theme/set': (S, b) => G.setTheme(S, String(b.id)),
   'flip': (S, b) => G.flip(S, b.bet),
   'chest/open': S => G.openChest(S),
+  'pet/hatch': S => G.hatch(S),
+  'pet/equip': (S, b) => G.petEquip(S, String(b.id || '')),
+  'guild/create': (S, b, c) => {
+    const nm = guildName(b.name), k2 = nm.toLowerCase();
+    if (c.u.guild && guildOf(c.u)) return { error: 'Leave your guild first' };
+    if (!/^[A-Za-z0-9 _]{3,16}$/.test(nm)) return { error: 'Guild name: 3-16 letters, numbers, spaces' };
+    if (!db.guilds) db.guilds = {};
+    if (db.guilds[k2]) return { error: 'That guild name is taken' };
+    if (S.rank !== 'creator') { if (S.credits < 500) return { error: 'Creating a guild costs 500 credits' }; S.credits -= 500; }
+    db.guilds[k2] = { name: nm, owner: key(c.u.name), members: [key(c.u.name)] }; c.u.guild = k2; return { ok: true };
+  },
+  'guild/join': (S, b, c) => {
+    if (c.u.guild && guildOf(c.u)) return { error: 'Leave your guild first' };
+    const g = db.guilds && db.guilds[guildName(b.name).toLowerCase()];
+    if (!g) return { error: 'No such guild' };
+    if (g.members.length >= 20) return { error: 'That guild is full (20 members)' };
+    g.members.push(key(c.u.name)); c.u.guild = guildName(b.name).toLowerCase(); return { ok: true };
+  },
+  'guild/leave': (S, b, c) => {
+    const g = guildOf(c.u); if (!g) return { error: 'You are not in a guild' };
+    g.members = g.members.filter(x => x !== key(c.u.name));
+    if (!g.members.length) delete db.guilds[c.u.guild]; else if (g.owner === key(c.u.name)) g.owner = g.members[0];
+    c.u.guild = ''; return { ok: true };
+  },
   'craft': (S, b) => G.craft(S, String(b.key || '')),
   'dshop/buy': (S, b, c) => G.buyShop(S, b.i, c.now),
   'boss/claim': (S, b, c) => {
@@ -188,7 +220,7 @@ const ACTIONS = {
     if (S.bc.includes(slot)) return { error: 'Already claimed' };
     const bi = slot % BOSSES.length, tier = bi + 1;
     const top = Object.entries(run.dmg).sort((a, z) => z[1] - a[1])[0][0] === c.u.name;
-    const cr = 150 * tier * (top ? 2 : 1), pts = Math.max(1000, Math.ceil(G.income(S) * 600 * tier)), ch = tier + (top ? 2 : 0);
+    const rw = bossMod(slot).rw, cr = Math.ceil(150 * tier * (top ? 2 : 1) * rw), pts = Math.max(1000, Math.ceil(G.income(S) * 600 * tier * rw)), ch = Math.ceil((tier + (top ? 2 : 0)) * rw);
     S.credits += cr; S.coins += pts; S.chests = Math.min(999, S.chests + ch); S.bc.push(slot);
     return { ok: true, credits: cr, points: pts, chests: ch, top };
   },
@@ -258,7 +290,9 @@ const ACTIONS = {
 function runAction(route, body, k, u, ip, res) {
   const now = Date.now(), c = { u, now, ip };
   accrue(u, now);
+  u.state.gb = guildSize(u);
   const r = ACTIONS[route](u.state, body || {}, c);
+  u.state.gb = guildSize(u);
   if (r.error) return fail(res, 400, r.error);
   u.state = G.norm(u.state); G.trackHi(u.state);
   u.ver++; persist();
@@ -309,9 +343,13 @@ async function api(req, res, route) {
     const v = bossView(u, now); if (!v.active) return fail(res, 400, 'No boss right now');
     if (now - (u.lastHit || 0) < 650) return fail(res, 429, 'Too fast');
     const run = bossRun(v.slot); if (run.hp <= 0) return fail(res, 400, 'Already defeated');
-    u.lastHit = now; const d = Math.min(v.dmg, run.hp);
+    u.lastHit = now; u.state.gb = guildSize(u); const d = Math.min(bossDmg(u.state, v.slot), run.hp); if (u.state.pets.act) u.state.pets.own[u.state.pets.act] = Math.min(1e9, (u.state.pets.own[u.state.pets.act] || 0) + 1);
     run.hp -= d; run.dmg[u.name] = (run.dmg[u.name] || 0) + d; G.seaAdd(u.state, now, d / 50); persist();
     return send(res, 200, Object.assign(bossView(u, now), { hit: d }));
+  }
+  if (route === 'guild/info') {
+    const g = guildOf(u), top = Object.values(db.guilds || {}).sort((a, z) => z.members.length - a.members.length).slice(0, 8).map(x => ({ name: x.name, n: x.members.length }));
+    return send(res, 200, { top, guild: g ? { name: g.name, owner: db.users[g.owner] ? db.users[g.owner].name : '', members: g.members.filter(x => db.users[x]).map(x => ({ name: db.users[x].name, t: G.title(db.users[x].state, db.users[x].champ), ips: db.users[x].state.ips || 0 })).sort((a, z) => z.ips - a.ips) } : null });
   }
   if (route === 'email/set') {
     if (u.email) return fail(res, 400, 'Email already set');

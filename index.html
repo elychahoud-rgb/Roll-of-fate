@@ -205,6 +205,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <div id="potions"></div>
 <h2>Vault <small style="font-size:11px;color:var(--mut);font-weight:400">for big spenders · permanent</small></h2>
 <div id="vault"></div>
+<h2>Pets <small style="font-size:11px;color:var(--mut);font-weight:400">hatch eggs · level up as you roll</small></h2>
+<div id="pets"></div>
 <h2>Daily shop <small style="font-size:11px;color:var(--mut);font-weight:400">3 cards · resets every day</small></h2>
 <div id="dshop"></div>
 <h2>Crafting <small style="font-size:11px;color:var(--mut);font-weight:400">5 copies → 1 card one rarity higher</small></h2>
@@ -288,6 +290,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <div class="box" id="acct"></div>
 <h2 class="soc" style="display:none">Friends</h2>
 <div class="box soc" id="friends" style="display:none"></div>
+<h2 class="soc" style="display:none">Guild</h2>
+<div class="box soc" id="guild" style="display:none"></div>
 <h2 class="soc" style="display:none">Trading</h2>
 <div class="box soc" id="trade" style="display:none"></div>
 </section>
@@ -356,7 +360,7 @@ el.style.borderColor=b.c;el.style.boxShadow='0 0 14px '+b.c+(b.id==='clear'?'00'
 el.innerHTML='<div><b style="color:'+b.c+'">'+b.e+' '+b.n+'</b> <span style="color:var(--mut)">· luck x'+b.luck+' · points x'+b.inc+'</span></div><b>'+bmss(b.end-Date.now())+'</b>'
 +(act2.length?'<div class="pchips" style="flex-basis:100%;margin:0">'+act2.map(p=>'<span class="pchip" style="border-color:'+p.c+';color:'+p.c+'">'+p.e+' '+bmss(S.pot[p.id]-Date.now())+'</span>').join('')+'</div>':'');
 el.style.flexWrap='wrap'}
-function renderExtra(){const el=$('extra');if(!el)return;el.textContent='🔥 Streak '+S.streak+' (best '+S.bestStreak+') · 🎁 '+S.chests+' · Pity: Divine '+fmt(S.pity.div)+'/'+fmt(G.PITY_DIV)+' · Secret '+fmt(S.pity.sec)+'/'+fmt(G.PITY_SEC)}
+function renderExtra(){const el=$('extra');if(!el)return;const ev=G.event(Date.now());el.textContent=ev.e+' '+ev.n+' ('+ev.d+') · 🔥 Streak '+S.streak+' (best '+S.bestStreak+') · 🎁 '+S.chests+' · Pity: Divine '+fmt(S.pity.div)+'/'+fmt(G.PITY_DIV)+' · Secret '+fmt(S.pity.sec)+'/'+fmt(G.PITY_SEC)}
 let vaultSig='';
 function renderVault(){const el=$('vault');if(!el)return;const sig=S.vault.inc+'|'+S.vault.luck+'|'+Math.floor(Math.log10(S.coins+1)*4)+(isCreator()?1:0);if(sig===vaultSig)return;vaultSig=sig;
 el.innerHTML=Object.entries(G.VAULT).map(([id,v])=>{const c=G.vaultCost(S,id),ok=isCreator()||S.coins>=c;return '<div class="up"><div><b>'+v.e+' '+v.n+' Lv '+S.vault[id]+'</b><small>'+v.d+'</small></div><span style="display:flex;gap:6px"><button data-v="'+id+'" '+(ok?'':'disabled')+'>'+(isCreator()?'FREE':'🪙 '+fmt(c))+'</button><button data-vm="'+id+'" '+(ok?'':'disabled')+'>Max</button></span></div>'}).join('');
@@ -640,7 +644,7 @@ const el=Date.now()-BOSST,b=BOSS.boss;let o='';
 if(!BOSS.active||BOSS.left-el<=0&&BOSS.active){const nx=BOSS.active?0:BOSS.next-el;
 return o+'<div style="text-align:center;font-size:44px">'+b.e+'</div><div class="msg" style="text-align:center;word-break:normal">'+(nx>0?'Next boss: <b>'+esc(b.n)+'</b> arrives in <b>'+bmss(nx)+'</b>. A new boss spawns every 30 minutes and stays for 10.':'A new boss is coming…')+'</div>'}
 const pct=Math.max(0,Math.min(100,100*BOSS.hp/b.max)),dead=BOSS.hp<=0;
-return o+'<div style="text-align:center;font-size:48px;line-height:1.1">'+b.e+'</div><div style="text-align:center"><b>'+esc(b.n)+'</b> · '+bmss(BOSS.left-el)+' left</div>'+
+return o+(BOSS.ev?'<div class="msg" style="text-align:center">'+BOSS.ev.e+' <b>'+BOSS.ev.n+'</b> · '+BOSS.ev.d+'</div>':'')+'<div style="text-align:center;font-size:48px;line-height:1.1">'+b.e+'</div><div style="text-align:center"><b>'+esc(b.n)+'</b> · '+bmss(BOSS.left-el)+' left'+(BOSS.mod?'<br><small style="color:var(--gold2)">'+BOSS.mod+'</small>':'')+'</div>'+
 '<div style="height:16px;border-radius:9px;background:#2a1030;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#ff4d6d,#ffb02e)"></div></div>'+
 '<div class="msg" style="text-align:center;word-break:normal">'+(dead?'<b>Defeated!</b> Claim your reward above.':fmt(BOSS.hp)+' / '+fmt(b.max)+' HP')+' · your damage: '+fmt(BOSS.my||0)+'</div>'+
 '<button data-hit="1" '+(dead?'disabled':'')+' style="width:100%;font-size:18px;padding:12px;background:linear-gradient(180deg,#ff6b6b,#c0334d);font-weight:800">⚔️ Attack (−'+fmt(BOSS.dmg)+')</button>'+
@@ -652,6 +656,33 @@ try{BOSS=await api('boss/hit',{});BOSST=Date.now();if(navigator.vibrate)navigato
 setTimeout(()=>bossBusy=0,600)});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-bclaim]');if(!b)return;const j=await act('boss/claim',{slot:+b.dataset.bclaim});
 if(j.error){return}flash('🎁 Boss reward','+'+fmt(j.credits)+' credits, +'+fmt(j.points)+' points, +'+j.chests+' chests'+(j.top?' (top damage bonus!)':''));bossPoll();render()});
+
+// ---- pets
+let petSig='';
+const PETT={luck:'luck',inc:'points',boss:'boss damage',cr:'credit drops',all:'everything (small)'};
+function renderPets(){const el=$('pets');if(!el)return;const own=S.pets.own,sig=JSON.stringify(own)+S.pets.act+Math.floor(S.credits/50)+isCreator();if(sig===petSig)return;petSig=sig;
+const ids=Object.keys(own);
+el.innerHTML='<div class="up"><div><b>🥚 Pet egg</b><small>Random pet. A duplicate gives it +100 XP. Your equipped pet gains XP every roll and boss hit.</small></div><button data-egg="1" '+(!isCreator()&&S.credits<G.EGG_COST?'disabled':'')+'>'+(isCreator()?'Free':G.EGG_COST+' cr')+'</button></div>'+
+ids.map(id=>{const p=G.PETS.find(x=>x.id===id),lv=G.petLv(own[id]),r=G.PET_RAR[p.r],on=S.pets.act===id,v=p.v*(p.t==='all'?.35:1)*(1+lv*.1);
+return '<div class="up" style="'+(on?'border-color:var(--gold2)':'')+'"><div><b style="color:'+r.c+'">'+p.e+' '+p.n+'</b> · Lv '+lv+'<small>'+r.n+' · +'+Math.round(v*100)+'% '+PETT[p.t]+(lv>=50?' (max)':'')+'</small></div><button data-peteq="'+(on?'':id)+'">'+(on?'Unequip':'Equip')+'</button></div>'}).join('')}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-egg],[data-peteq]');if(!b||busy)return;
+if(b.dataset.egg){const j=await act('pet/hatch',{});if(!j.error){const p=G.PETS.find(x=>x.id===j.id);flash('🥚 Hatched',p.e+' '+p.n+' ('+G.PET_RAR[p.r].n+')'+(j.dup?' +100 XP':' NEW!'))}}
+else await act('pet/equip',{id:b.dataset.peteq});petSig='';render()});
+// ---- guild
+let GINF=null,gT=0;
+async function guildLoad(){if(!TOKEN||curPage!=='social')return;if(Date.now()-gT<4000)return;gT=Date.now();try{GINF=await api('guild/info');renderGuild()}catch(e){}}
+setInterval(guildLoad,3000);
+function renderGuild(){const el=$('guild');if(!el||!TOKEN||!GINF)return;const k=JSON.stringify(GINF)+S.credits;if(el.dataset.k===k)return;
+if(document.activeElement&&document.activeElement.id==='gnm')return;el.dataset.k=k;
+const g=GINF.guild;
+el.innerHTML=g?'<b>🛡️ '+esc(g.name)+'</b> · '+g.members.length+'/20 members<div class="msg" style="word-break:normal">Bonus: +'+(Math.min(20,g.members.length)*3)+'% luck and +'+(Math.min(20,g.members.length)*5)+'% boss damage for every member.</div>'+g.members.map(m=>'<div class="li"><span>'+esc(m.name)+(m.name===g.owner?' 👑':'')+(m.t?' <small style="color:var(--gold2)">'+m.t+'</small>':'')+'</span><b>+'+fmt(m.ips)+'/s</b></div>').join('')+'<div class="row"><button class="x" data-gleave="1">Leave guild</button></div><div class="msg" id="gmsg"></div>':
+'<div class="msg" style="word-break:normal">Join a guild for +3% luck and +5% boss damage per member (up to 20 members).</div><div class="row"><input id="gnm" placeholder="Guild name"><button data-gcreate="1">Create (500 cr)</button><button data-gjoin="1">Join</button></div><div class="msg" id="gmsg"></div>'+
+(GINF.top.length?'<div class="sub">Biggest guilds</div>'+GINF.top.map(t=>'<div class="li"><span>'+esc(t.name)+'</span><span><b>'+t.n+'/20</b> <button data-gjoin2="'+esc(t.name)+'">Join</button></span></div>').join(''):'')}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-gcreate],[data-gjoin],[data-gjoin2],[data-gleave]');if(!b||busy)return;
+const nm=b.dataset.gjoin2||($('gnm')?$('gnm').value:'');let j;
+if(b.dataset.gcreate)j=await act('guild/create',{name:nm});else if(b.dataset.gleave)j=await act('guild/leave',{});else j=await act('guild/join',{name:nm});
+if(j&&j.error){const m=$('gmsg');if(m)m.textContent=j.error;return}gT=0;GINF=null;$('guild').dataset.k='';guildLoad()});
+
 // ---- daily shop and crafting
 let dsSig='',crSig='';
 function renderDShop(){const el=$('dshop');if(!el)return;const now=Date.now(),day=G.dayStr(now),bought=S.shop.day===day?S.shop.b:[0,0,0];
@@ -675,7 +706,7 @@ $('thsel').onchange=async()=>{const v=$('thsel').value;if(v==='__more'){themeSig
 if($('thbtn'))$('thbtn').onclick=async()=>{if(busy)return;const j=await act('theme/unlock',{id:$('thadd').value});if(j.error){$('thmsg').textContent=j.error;return}resetStage();render();renderStaff()}}
 function render(){
 const r=rk();
-renderAvatars();renderPotions();renderVault();renderDShop();renderCraft();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
+renderAvatars();renderPotions();renderVault();renderDShop();renderCraft();renderPets();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();
