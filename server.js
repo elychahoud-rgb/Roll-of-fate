@@ -119,7 +119,8 @@ function meView(k, u) {
 const BOSSES = [
   { n: 'Slime King', e: '👑', hp: 6000 }, { n: 'Stone Golem', e: '🗿', hp: 15000 }, { n: 'Frost Wyrm', e: '🐉', hp: 40000 },
   { n: 'Shadow Reaper', e: '💀', hp: 100000 }, { n: 'Storm Titan', e: '⚡', hp: 250000 }, { n: 'Void Devourer', e: '🌀', hp: 600000 },
-  { n: 'Cosmic Leviathan', e: '🐙', hp: 1500000 }
+  { n: 'Cosmic Leviathan', e: '🐙', hp: 1500000 },
+  { n: 'Lava Colossus', e: '🌋', hp: 4000000 }, { n: 'Clockwork Hydra', e: '🦑', hp: 10000000 }, { n: 'The Final Dice', e: '🎲', hp: 30000000 }
 ];
 const BOSS_MODS = [{ id: '', n: '', dm: 1, rw: 1 }, { id: 'armor', n: '🛡️ Armored (damage ÷2, rewards ×1.75)', dm: 0.5, rw: 1.75 }, { id: 'frenzy', n: '🔥 Frenzied (damage ×2, rewards ×0.75)', dm: 2, rw: 0.75 }, { id: 'gold', n: '💰 Golden (rewards ×2)', dm: 1, rw: 2 }];
 const bossMod = slot => BOSS_MODS[Math.floor(slot / BOSSES.length) % BOSS_MODS.length];
@@ -158,6 +159,40 @@ function settleSeason(now) {
 const guildOf = u => (u.guild && db.guilds && db.guilds[u.guild]) || null;
 const guildSize = u => { const g = guildOf(u); return g ? Math.min(20, g.members.length) : 0; };
 const guildName = n => String(n || '').trim().replace(/\s+/g, ' ');
+
+
+// ---- player market
+const marketOf = u => (db.market || []).filter(l => l.seller === u.name);
+const ACT_MARKET = {
+  'market/list': (S, b, c) => {
+    const k = String(b.key || ''), price = Math.floor(Number(b.price));
+    if (!(S.found[k] > 0) || !G.oddsOfKey(k)) return { error: 'You do not own that card' };
+    if (!(price >= 1 && price <= 1e9)) return { error: 'Price must be 1 to 1,000,000,000 credits' };
+    if (!db.market) db.market = [];
+    if (marketOf(c.u).length >= 3) return { error: 'You can have 3 listings at once' };
+    S.found[k]--; if (!S.found[k]) delete S.found[k];
+    db.market.push({ id: crypto.randomBytes(5).toString('hex'), seller: c.u.name, key: k, price, t: c.now });
+    return { ok: true };
+  },
+  'market/cancel': (S, b, c) => {
+    const i = (db.market || []).findIndex(l => l.id === b.id && l.seller === c.u.name);
+    if (i < 0) return { error: 'Listing not found' };
+    const l = db.market.splice(i, 1)[0]; S.found[l.key] = (S.found[l.key] || 0) + 1; return { ok: true };
+  },
+  'market/buy': (S, b, c) => {
+    const i = (db.market || []).findIndex(l => l.id === b.id);
+    if (i < 0) return { error: 'Already sold' };
+    const l = db.market[i];
+    if (l.seller === c.u.name) return { error: 'That is your own listing' };
+    if (S.rank !== 'creator') { if (S.credits < l.price) return { error: 'Not enough credits' }; S.credits -= l.price; }
+    db.market.splice(i, 1);
+    S.found[l.key] = (S.found[l.key] || 0) + 1;
+    const sel = db.users[key(l.seller)];
+    if (sel && sel.state) { sel.state.credits += Math.floor(l.price * 0.95); sel.ver++; }
+    const p = G.parseKey(l.key.split('*')[0]); if (p) S.hi.tier = Math.max(S.hi.tier, p.ti);
+    return { ok: true };
+  }
+};
 
 // ---- game actions (the server is the only place game state changes)
 const hashHex = t => crypto.createHash('sha256').update(t).digest('hex');
@@ -221,6 +256,9 @@ const ACTIONS = {
     c.u.guild = ''; return { ok: true };
   },
   'inv/upgrade': S => G.invUpgrade(S),
+  'market/list': (S, b, c) => ACT_MARKET['market/list'](S, b, c),
+  'market/cancel': (S, b, c) => ACT_MARKET['market/cancel'](S, b, c),
+  'market/buy': (S, b, c) => ACT_MARKET['market/buy'](S, b, c),
   'craft': (S, b) => G.craft(S, String(b.key || '')),
   'dshop/buy': (S, b, c) => G.buyShop(S, b.i, c.now),
   'boss/claim': (S, b, c) => {
@@ -361,6 +399,7 @@ async function api(req, res, route) {
     return send(res, 200, { top, guild: g ? { name: g.name, owner: db.users[g.owner] ? db.users[g.owner].name : '', members: g.members.filter(x => db.users[x]).map(x => ({ name: db.users[x].name, t: G.title(db.users[x].state, db.users[x].champ), ips: db.users[x].state.ips || 0 })).sort((a, z) => z.ips - a.ips) } : null });
   }
   if (route === 'feed') return send(res, 200, { feed: (db.feed || []).slice().reverse().slice(0, 20) });
+  if (route === 'market') return send(res, 200, { list: (db.market || []).slice().reverse().slice(0, 40) });
   if (route === 'email/set') {
     if (u.email) return fail(res, 400, 'Email already set');
     const email = String(body.email || '').trim().toLowerCase();

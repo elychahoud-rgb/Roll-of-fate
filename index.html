@@ -296,6 +296,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <div class="box soc" id="friends" style="display:none"></div>
 <h2 class="soc" style="display:none">Guild</h2>
 <div class="box soc" id="guild" style="display:none"></div>
+<h2 class="soc" style="display:none">Market</h2>
+<div class="box soc" id="market" style="display:none"></div>
 <h2 class="soc" style="display:none">Trading</h2>
 <div class="box soc" id="trade" style="display:none"></div>
 </section>
@@ -664,6 +666,24 @@ if(j.error){return}flash('🎁 Boss reward','+'+fmt(j.credits)+' credits, +'+fmt
 
 
 
+
+// ---- player market (5% fee, paid in credits)
+let MK=null,mkT=0;
+async function marketLoad(){if(!TOKEN||curPage!=='social')return;if(Date.now()-mkT<4000)return;mkT=Date.now();try{MK=(await api('market')).list;renderMarket()}catch(e){}}
+setInterval(marketLoad,3000);
+function cardLine(k){const a=k.split('*'),p=G.parseKey(a[0]),m=a[1]&&MUTS.find(x=>x.id===a[1]);return p?{t:p.it[0]+' '+esc(p.it[1])+(m?' '+m.i:''),r:TB[p.ti].n,c:TB[p.ti].c}:{t:esc(k),r:'',c:''}}
+function renderMarket(){const el=$('market');if(!el||!TOKEN||!MK)return;const me=ME?ME.user:'';
+const mine=Object.keys(S.found).filter(k=>G.oddsOfKey(k)>0).sort((a,b)=>G.oddsOfKey(b)-G.oddsOfKey(a)).slice(0,80);
+const k=JSON.stringify(MK)+mine.map(x=>x+S.found[x]).join()+Math.floor(S.credits);
+if(el.dataset.k===k)return;if(el.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))return;el.dataset.k=k;
+el.innerHTML='<div class="msg" style="word-break:normal">Sell cards to other players for credits. The market keeps 5%. Max 3 listings.</div>'+
+(mine.length?'<div class="row"><select id="mkc">'+mine.map(x=>{const l=cardLine(x);return '<option value="'+esc(x)+'">'+l.t.replace(/<[^>]*>/g,'')+' ('+l.r+') ×'+S.found[x]+'</option>'}).join('')+'</select><input id="mkp" type="number" min="1" placeholder="Price (credits)" style="width:120px"><button data-mklist="1">List</button></div>':'<div class="msg">You have no cards to sell yet.</div>')+
+'<div class="msg" id="mkmsg"></div>'+
+(MK.length?MK.map(l=>{const c=cardLine(l.key);return '<div class="up"><div><b style="color:'+c.c+'">'+c.t+'</b><small>'+c.r+' · by '+esc(l.seller)+'</small></div><button '+(l.seller===me?'data-mkcancel="'+l.id+'">Cancel':'data-mkbuy="'+l.id+'" '+(!isCreator()&&S.credits<l.price?'disabled':'')+'>'+fmt(l.price)+' cr')+'</button></div>'}).join(''):'<div class="msg">Nothing for sale yet.</div>')}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-mklist],[data-mkbuy],[data-mkcancel]');if(!b||busy)return;let j;
+if(b.dataset.mklist)j=await act('market/list',{key:$('mkc').value,price:$('mkp').value});else if(b.dataset.mkbuy)j=await act('market/buy',{id:b.dataset.mkbuy});else j=await act('market/cancel',{id:b.dataset.mkcancel});
+if(j&&j.error){const m=$('mkmsg');if(m)m.textContent=j.error;return}if(b.dataset.mkbuy)flash('🛒 Bought','from the market');mkT=0;MK=null;$('market').dataset.k='';marketLoad();render()});
+
 // ---- stats
 let stSig='';
 function renderStats(){const el=$('stats');if(!el)return;const total=Object.values(THEMES).reduce((a,t)=>a+t.items.reduce((b,x)=>b+x.length,0),0);
@@ -896,7 +916,7 @@ function pager(pg){var p=pg.querySelector(':scope>.pager');if(!p){p=document.cre
 p.onclick=function(e){var b=e.target.closest('button');if(b)go(pg,+b.dataset.d)}}return p}
 function go(pg,d){idx[pg.id]=(idx[pg.id]||0)+d;build(pg)}
 var HUBP={'p-shop':1,'p-goals':1,'p-social':1,'p-more':1,'p-ranks':1},sel={};
-var ICON={Inventory:'\ud83d\udce6',Pets:'\ud83d\udc3e',Guild:'\ud83d\udee1\ufe0f','Daily shop':'\ud83d\uded2',Rebirth:'\ud83d\udd01','Mystery':'\ud83c\udf81',Jackpot:'\ud83c\udfb0',Fate:'\ud83e\ude99',Daily:'\ud83d\udcc5','Daily quests':'\ud83c\udfaf',Achievements:'\ud83c\udfc6',Avatars:'\ud83c\udfad',Potions:'\ud83e\uddea',Vault:'\ud83d\udc8e',Upgrades:'\u2b06\ufe0f',Boss:'\ud83d\udc32',Daily:'\ud83d\udcc5',Crafting:'\ud83e\udde9',Season:'\ud83c\udfc5',Top:'\ud83d\udcb0',Most:'\ud83d\udd01',Rarest:'\ud83d\udc8e',Live:'\ud83d\udce1',Stats:'\ud83d\udcca',Collections:'\ud83d\udcda',Account:'\ud83d\udc64',Friends:'\ud83d\udc65',Trading:'\ud83d\udd04',Auto:'\u2699\ufe0f',Redeem:'\ud83c\udf9f\ufe0f',Staff:'\ud83d\udee1\ufe0f'};
+var ICON={Inventory:'\ud83d\udce6',Pets:'\ud83d\udc3e',Guild:'\ud83d\udee1\ufe0f',Market:'\ud83c\udfea','Daily shop':'\ud83d\uded2',Rebirth:'\ud83d\udd01','Mystery':'\ud83c\udf81',Jackpot:'\ud83c\udfb0',Fate:'\ud83e\ude99',Daily:'\ud83d\udcc5','Daily quests':'\ud83c\udfaf',Achievements:'\ud83c\udfc6',Avatars:'\ud83c\udfad',Potions:'\ud83e\uddea',Vault:'\ud83d\udc8e',Upgrades:'\u2b06\ufe0f',Boss:'\ud83d\udc32',Daily:'\ud83d\udcc5',Crafting:'\ud83e\udde9',Season:'\ud83c\udfc5',Top:'\ud83d\udcb0',Most:'\ud83d\udd01',Rarest:'\ud83d\udc8e',Live:'\ud83d\udce1',Stats:'\ud83d\udcca',Collections:'\ud83d\udcda',Account:'\ud83d\udc64',Friends:'\ud83d\udc65',Trading:'\ud83d\udd04',Auto:'\u2699\ufe0f',Redeem:'\ud83c\udf9f\ufe0f',Staff:'\ud83d\udee1\ufe0f'};
 function label(h){var t=(h.firstChild&&h.firstChild.textContent||h.textContent).trim();return t.replace(/\s*\(.*$/,'')}
 function icon(l){if(l==='Daily quests')return ICON[l];var k=Object.keys(ICON).filter(function(k){return l.indexOf(k)===0}).sort(function(a,b){return b.length-a.length})[0];return ICON[k]||'\u2728'}
 function secs(pg){var hs=[].filter.call(pg.querySelectorAll('h2'),function(h){return !h.closest('.hub,.hubback')&&h.style.display!=='none'});if(hs.length<2)return null;var par=hs[0].parentElement;if(!hs.every(function(h){return h.parentElement===par}))return null;

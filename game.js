@@ -287,7 +287,8 @@ G.PETS=[
 {id:'sprout',n:'Sprout',e:'🌱',r:0,t:'luck',v:.05},{id:'pebble',n:'Pebble',e:'🪨',r:0,t:'inc',v:.10},{id:'cub',n:'Cub',e:'🐻',r:0,t:'boss',v:.10},{id:'mouse',n:'Coin Mouse',e:'🐭',r:0,t:'cr',v:.10},
 {id:'fox',n:'Fox',e:'🦊',r:1,t:'luck',v:.10},{id:'pup',n:'Golem Pup',e:'🐶',r:1,t:'inc',v:.25},{id:'hawk',n:'Hawk',e:'🦅',r:1,t:'boss',v:.25},{id:'magpie',n:'Magpie',e:'🐦',r:1,t:'cr',v:.25},
 {id:'unicorn',n:'Unicorn',e:'🦄',r:2,t:'luck',v:.25},{id:'dragon',n:'Dragonling',e:'🐲',r:2,t:'inc',v:.75},{id:'wolf',n:'Wolf',e:'🐺',r:2,t:'boss',v:.75},
-{id:'phoenix',n:'Phoenix',e:'🔥',r:3,t:'all',v:1},{id:'starcat',n:'Star Cat',e:'🐱',r:3,t:'all',v:1.4}];
+{id:'bat',n:'Lucky Bat',e:'🦇',r:1,t:'luck',v:.15},{id:'tiger',n:'Tiger',e:'🐯',r:2,t:'cr',v:.6},{id:'kraken',n:'Baby Kraken',e:'🐙',r:2,t:'luck',v:.35},{id:'robot',n:'Robo Buddy',e:'🤖',r:2,t:'inc',v:.9},
+{id:'phoenix',n:'Phoenix',e:'🔥',r:3,t:'all',v:1},{id:'starcat',n:'Star Cat',e:'🐱',r:3,t:'all',v:1.4},{id:'omegaowl',n:'Omega Owl',e:'🦉',r:3,t:'all',v:1.8}];
 G.PET_RAR=[{n:'Common',c:'#9aa3c7',w:55},{n:'Rare',c:'#4aa8ff',w:30},{n:'Epic',c:'#b36bff',w:12},{n:'Legendary',c:'#ffb02e',w:3}];
 G.EGG_COST=600;
 G.petLv=xp=>Math.min(50,Math.floor(Math.sqrt((xp||0)/5)));
