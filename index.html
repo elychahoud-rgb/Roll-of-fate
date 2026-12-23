@@ -279,6 +279,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 .box input.sm{width:70px}
 .err{color:#ff7a7a}
 </style>
+<h2>Stats</h2>
+<div class="box" id="stats"></div>
 <h2>Auto-roll settings</h2>
 <div class="box"><div class="sub" style="margin-top:0">Stop auto-roll when I get this rarity or better</div><select id="autotier" style="width:100%"></select><label style="display:block;margin-top:8px;font-size:13px"><input type="checkbox" id="automut" style="width:auto"> Also stop on a Golden or better mutation</label></div>
 <h2>Redeem gift code</h2>
@@ -463,7 +465,7 @@ else if(!t.mine&&t.status==='cancelled')toast('🚫 '+t.from+' cancelled a trade
 async function loadMe(apply){
 if(!TOKEN)return;
 try{
-const m=await api('me');const prevMe=ME;ME=m;notify(prevMe,m);emailGate(m.needEmail);
+const m=await api('me');const prevMe=ME;ME=m;notify(prevMe,m);emailGate(m.needEmail);if(!m.needEmail&&S.rolls===0)tutorial();
 if(!busy&&(apply||m.ver>VER)){S=m.state;VER=m.ver;setTheme(S.theme);render();renderStaff()}
 renderAll()}catch(e){}}
 function emailGate(on){let g=$('egate');if(!on){if(g)g.remove();return}
@@ -629,10 +631,11 @@ g.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const j=await act(
 g.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const j=await act('ach/claim',{id:b.dataset.a});if(!j.error)SFX.buy();render();renderGoals(true)})}
 let ranksT=null;
 async function loadRanks(){clearTimeout(ranksT);if(curPage!=='ranks')return;
-const el=$('ranks');let d;try{d=await api('leaderboard')}catch(e){el.innerHTML='<div class="msg">Could not load the leaderboard. '+esc(e.message||'')+'</div>';return}
+const el=$('ranks');let d,fd=[];try{fd=(await api('feed')).feed}catch(e){}try{d=await api('leaderboard')}catch(e){el.innerHTML='<div class="msg">Could not load the leaderboard. '+esc(e.message||'')+'</div>';return}
 const me=ME?ME.user:'';
 const sec=(title,rows,fmtv,rk)=>'<h2>'+title+'</h2><div class="box">'+(rows.length?rows.map((r,i)=>'<div class="li" style="'+(r.name===me?'background:#232748;border-radius:8px;padding:6px':'')+'"><span style="display:flex;align-items:center;gap:8px"><b style="width:22px">'+(i<3?['🥇','🥈','🥉'][i]:(i+1))+'</b>'+avHTML(r.av,30)+esc(r.name)+(r.t?' <small style="color:var(--gold2)">'+r.t+'</small>':'')+'</span><b>'+fmtv(r.v)+'</b></div>').join(''):'<div class="msg">Nobody yet.</div>')+(rk?'<div class="msg">Your rank: #'+rk+'</div>':'')+'</div>';
-el.innerHTML=sec('Season '+new Date().toISOString().slice(0,7)+' (top 3 win Champion + 5,000 credits)',d.season,v=>'🏅 '+fmt(v),d.me.season)+sec('Top earners (points per second)',d.ips,v=>'+'+fmt(v)+'/s',d.me.ips)+sec('Most rebirths',d.rebirths,v=>'🔁 '+v,d.me.rebirths)+
+const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'now':m<60?m+'m':Math.floor(m/60)+'h'};
+el.innerHTML='<h2>Live pulls</h2><div class="box">'+(fd.length?fd.slice(0,8).map(f=>{const mu=f.mu&&MUTS.find(x=>x.id===f.mu);return '<div class="li"><span>'+f.e+' <b>'+esc(f.n)+'</b> pulled '+esc(f.c)+(mu?' '+mu.i:'')+'</span><span style="color:'+TB[f.ti].c+'">'+TB[f.ti].n+' · '+ago(f.t)+'</span></div>'}).join(''):'<div class="msg">No big pulls yet. Be the first!</div>')+'</div>'+sec('Season '+new Date().toISOString().slice(0,7)+' (top 3 win Champion + 5,000 credits)',d.season,v=>'🏅 '+fmt(v),d.me.season)+sec('Top earners (points per second)',d.ips,v=>'+'+fmt(v)+'/s',d.me.ips)+sec('Most rebirths',d.rebirths,v=>'🔁 '+v,d.me.rebirths)+
 sec('Rarest pulls',d.rare,v=>{const t=Math.floor(v/1e6)-1,m=v%1e6,mu=MUTS.find(x=>x.o===m);return (mu?mu.i+' ':'')+TB[t].n},d.me.rare);
 ranksT=setTimeout(loadRanks,20000)}
 
@@ -659,6 +662,20 @@ setTimeout(()=>bossBusy=0,600)});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-bclaim]');if(!b)return;const j=await act('boss/claim',{slot:+b.dataset.bclaim});
 if(j.error){return}flash('🎁 Boss reward','+'+fmt(j.credits)+' credits, +'+fmt(j.points)+' points, +'+j.chests+' chests'+(j.top?' (top damage bonus!)':''));bossPoll();render()});
 
+
+
+// ---- stats
+let stSig='';
+function renderStats(){const el=$('stats');if(!el)return;const total=Object.values(THEMES).reduce((a,t)=>a+t.items.reduce((b,x)=>b+x.length,0),0);
+const owned=Object.keys(S.found).length,sig=[S.rolls,S.rebirths,owned,S.hi.tier,S.bc.length,S.sea.s,S.inv.ever,Math.floor(S.credits/100)].join();if(sig===stSig)return;stSig=sig;
+const row=(a,b)=>'<div class="li"><span>'+a+'</span><b>'+b+'</b></div>';
+el.innerHTML=row('Total rolls',fmt(S.rolls))+row('Rebirths',fmt(S.rebirths))+row('Best pull',S.hi.tier>=0?TB[S.hi.tier].n:'none yet')+row('Different cards now',owned)+row('Bosses defeated',S.bc.length)+row('Season score',fmt(S.sea.s))+row('Luck',G.luck(S)>=1e6?fmt(G.luck(S)):'x'+Math.round(G.luck(S)*100)/100)+row('Pets owned',Object.keys(S.pets.own).length+' / '+G.PETS.length)+row('Inventory slots',G.invSlots(S)+' / '+G.INV_MAX)+row('Lucky streak best',S.bestStreak||0)}
+// ---- first-time tutorial
+function tutorial(){let seen=false;try{seen=localStorage.getItem('rof_tut2')}catch(e){}if(seen||$('tut'))return;
+const steps=[['🎲','Roll','Tap the big gold ROLL button to pull a card. Rarer cards earn more points per second.'],['📚','Cards','See your collection. Secret and Omega are the rarest of all.'],['🛒','Shop','Spend points on luck and speed, hatch pets, and buy potions.'],['🎯','Goals','Rebirth for permanent bonuses, fight bosses and claim daily rewards.']];let i=0;
+const d=document.createElement('div');d.id='tut';d.style.cssText='position:fixed;inset:0;z-index:99998;background:#000b;display:flex;align-items:center;justify-content:center;padding:24px';document.body.appendChild(d);
+const draw=()=>{const s=steps[i];d.innerHTML='<div class="gbox" style="text-align:center"><div style="font-size:54px">'+s[0]+'</div><h1 style="font-size:22px">'+s[1]+'</h1><div class="gsub">'+s[2]+'</div><div class="row" style="justify-content:center"><button id="tnx">'+(i<steps.length-1?'Next':'Let\'s go!')+'</button></div></div>';
+$('tnx').onclick=()=>{if(++i>=steps.length){try{localStorage.setItem('rof_tut2','1')}catch(e){}d.remove()}else draw()}};draw()}
 
 // ---- inventory: the rarest cards you own are kept through rebirth
 let invSig='';
@@ -718,7 +735,7 @@ $('thsel').onchange=async()=>{const v=$('thsel').value;if(v==='__more'){themeSig
 if($('thbtn'))$('thbtn').onclick=async()=>{if(busy)return;const j=await act('theme/unlock',{id:$('thadd').value});if(j.error){$('thmsg').textContent=j.error;return}resetStage();render();renderStaff()}}
 function render(){
 const r=rk();
-renderAvatars();renderPotions();renderVault();renderDShop();renderCraft();renderPets();renderInv();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
+renderAvatars();renderPotions();renderVault();renderDShop();renderCraft();renderPets();renderInv();renderStats();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();
@@ -879,7 +896,7 @@ function pager(pg){var p=pg.querySelector(':scope>.pager');if(!p){p=document.cre
 p.onclick=function(e){var b=e.target.closest('button');if(b)go(pg,+b.dataset.d)}}return p}
 function go(pg,d){idx[pg.id]=(idx[pg.id]||0)+d;build(pg)}
 var HUBP={'p-shop':1,'p-goals':1,'p-social':1,'p-more':1,'p-ranks':1},sel={};
-var ICON={Inventory:'\ud83d\udce6',Pets:'\ud83d\udc3e',Guild:'\ud83d\udee1\ufe0f','Daily shop':'\ud83d\uded2',Rebirth:'\ud83d\udd01','Mystery':'\ud83c\udf81',Jackpot:'\ud83c\udfb0',Fate:'\ud83e\ude99',Daily:'\ud83d\udcc5','Daily quests':'\ud83c\udfaf',Achievements:'\ud83c\udfc6',Avatars:'\ud83c\udfad',Potions:'\ud83e\uddea',Vault:'\ud83d\udc8e',Upgrades:'\u2b06\ufe0f',Boss:'\ud83d\udc32',Daily:'\ud83d\udcc5',Crafting:'\ud83e\udde9',Season:'\ud83c\udfc5',Top:'\ud83d\udcb0',Most:'\ud83d\udd01',Rarest:'\ud83d\udc8e',Collections:'\ud83d\udcda',Account:'\ud83d\udc64',Friends:'\ud83d\udc65',Trading:'\ud83d\udd04',Auto:'\u2699\ufe0f',Redeem:'\ud83c\udf9f\ufe0f',Staff:'\ud83d\udee1\ufe0f'};
+var ICON={Inventory:'\ud83d\udce6',Pets:'\ud83d\udc3e',Guild:'\ud83d\udee1\ufe0f','Daily shop':'\ud83d\uded2',Rebirth:'\ud83d\udd01','Mystery':'\ud83c\udf81',Jackpot:'\ud83c\udfb0',Fate:'\ud83e\ude99',Daily:'\ud83d\udcc5','Daily quests':'\ud83c\udfaf',Achievements:'\ud83c\udfc6',Avatars:'\ud83c\udfad',Potions:'\ud83e\uddea',Vault:'\ud83d\udc8e',Upgrades:'\u2b06\ufe0f',Boss:'\ud83d\udc32',Daily:'\ud83d\udcc5',Crafting:'\ud83e\udde9',Season:'\ud83c\udfc5',Top:'\ud83d\udcb0',Most:'\ud83d\udd01',Rarest:'\ud83d\udc8e',Live:'\ud83d\udce1',Stats:'\ud83d\udcca',Collections:'\ud83d\udcda',Account:'\ud83d\udc64',Friends:'\ud83d\udc65',Trading:'\ud83d\udd04',Auto:'\u2699\ufe0f',Redeem:'\ud83c\udf9f\ufe0f',Staff:'\ud83d\udee1\ufe0f'};
 function label(h){var t=(h.firstChild&&h.firstChild.textContent||h.textContent).trim();return t.replace(/\s*\(.*$/,'')}
 function icon(l){if(l==='Daily quests')return ICON[l];var k=Object.keys(ICON).filter(function(k){return l.indexOf(k)===0}).sort(function(a,b){return b.length-a.length})[0];return ICON[k]||'\u2728'}
 function secs(pg){var hs=[].filter.call(pg.querySelectorAll('h2'),function(h){return !h.closest('.hub,.hubback')&&h.style.display!=='none'});if(hs.length<2)return null;var par=hs[0].parentElement;if(!hs.every(function(h){return h.parentElement===par}))return null;

@@ -181,7 +181,15 @@ const ACTIONS = {
     const min = G.delay(S) * 0.5;
     if (c.u.lastRoll && c.now - c.u.lastRoll < min) return { error: 'Too fast' };
     c.u.lastRoll = c.now;
-    const r = G.roll(S, c.now); return { ok: true, result: r };
+    const r = G.roll(S, c.now);
+    const mu = r.mu && G.MUT[r.mu];
+    if (r.ti >= 6 || (mu && mu.o >= 20000)) {
+      const it = G.THEMES[S.theme].items[r.ti][r.j];
+      if (!db.feed) db.feed = [];
+      db.feed.push({ n: c.u.name, e: it[0], c: it[1], ti: r.ti, mu: r.mu || '', t: c.now });
+      if (db.feed.length > 30) db.feed.splice(0, db.feed.length - 30);
+    }
+    return { ok: true, result: r };
   },
   upgrade: (S, b) => G.upgrade(S, String(b.id)),
   'theme/unlock': (S, b) => G.unlockTheme(S, String(b.id)),
@@ -352,6 +360,7 @@ async function api(req, res, route) {
     const g = guildOf(u), top = Object.values(db.guilds || {}).sort((a, z) => z.members.length - a.members.length).slice(0, 8).map(x => ({ name: x.name, n: x.members.length }));
     return send(res, 200, { top, guild: g ? { name: g.name, owner: db.users[g.owner] ? db.users[g.owner].name : '', members: g.members.filter(x => db.users[x]).map(x => ({ name: db.users[x].name, t: G.title(db.users[x].state, db.users[x].champ), ips: db.users[x].state.ips || 0 })).sort((a, z) => z.ips - a.ips) } : null });
   }
+  if (route === 'feed') return send(res, 200, { feed: (db.feed || []).slice().reverse().slice(0, 20) });
   if (route === 'email/set') {
     if (u.email) return fail(res, 400, 'Email already set');
     const email = String(body.email || '').trim().toLowerCase();
