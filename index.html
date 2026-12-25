@@ -676,19 +676,37 @@ let MK=null,mkT=0;
 async function marketLoad(){if(!TOKEN||curPage!=='social')return;if(Date.now()-mkT<4000)return;mkT=Date.now();try{MK=(await api('market')).list;renderMarket()}catch(e){}}
 setInterval(marketLoad,3000);
 function cardLine(k){const a=k.split('*'),p=G.parseKey(a[0]),m=a[1]&&MUTS.find(x=>x.id===a[1]);return p?{t:p.it[0]+' '+esc(p.it[1])+(m?' '+m.i:''),r:TB[p.ti].n,c:TB[p.ti].c}:{t:esc(k),r:'',c:''}}
+let MKTAB='buy',MKSEL=null,MKP='';
+const SUGG=ti=>Math.round(10*Math.pow(4,ti));
+function mkTile(k,c,extra,attr){const l=cardLine(k);return '<div class="mt" '+attr+' style="--c:'+l.c+'"><div class="me">'+l.t.split(' ')[0]+'</div><div class="mn">'+l.t.split(' ').slice(1).join(' ')+'</div>'+extra+'</div>'}
 function renderMarket(){const el=$('market');if(!el||!TOKEN||!MK)return;const me=ME?ME.user:'';
-const mine=Object.keys(S.found).filter(k=>G.oddsOfKey(k)>0).sort((a,b)=>G.oddsOfKey(b)-G.oddsOfKey(a)).slice(0,80);
-const k=JSON.stringify(MK)+mine.map(x=>x+S.found[x]).join()+Math.floor(S.credits);
-if(el.dataset.k===k)return;if(el.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))return;el.dataset.k=k;
-el.innerHTML='<div class="msg" style="word-break:normal">Sell cards to other players for credits. The market keeps 5%. Max 3 listings.</div>'+
-(mine.length?'<div class="row"><select id="mkc">'+mine.map(x=>{const l=cardLine(x);return '<option value="'+esc(x)+'">'+l.t.replace(/<[^>]*>/g,'')+' ('+l.r+') ×'+S.found[x]+'</option>'}).join('')+'</select><input id="mkp" type="number" min="1" placeholder="Price (credits)" style="width:120px"><button data-mklist="1">List</button></div>':'<div class="msg">You have no cards to sell yet.</div>')+
+const mine=Object.keys(S.found).filter(k=>G.oddsOfKey(k)>0).sort((a,b)=>G.oddsOfKey(b)-G.oddsOfKey(a));
+const k=JSON.stringify(MK)+mine.map(x=>x+S.found[x]).join()+Math.floor(S.credits)+MKTAB+MKSEL;
+if(el.dataset.k===k)return;if(el.contains(document.activeElement)&&/INPUT/.test(document.activeElement.tagName))return;el.dataset.k=k;
+const tabs='<div class="mtabs"><button data-mktab="buy" class="'+(MKTAB==='buy'?'on':'')+'">🛒 Buy ('+MK.length+')</button><button data-mktab="sell" class="'+(MKTAB==='sell'?'on':'')+'">💰 Sell</button></div>';
+let body='';
+if(MKTAB==='buy'){
+const sel=MK.find(l=>l.id===MKSEL);
+body=(sel?(()=>{const c=cardLine(sel.key);const own=sel.seller===me;return '<div class="mdet" style="--c:'+c.c+'"><div class="me" style="font-size:44px">'+c.t.split(' ')[0]+'</div><div><b>'+c.t.split(' ').slice(1).join(' ')+'</b><br><small style="color:'+c.c+'">'+c.r+'</small> · <small>by '+esc(sel.seller)+'</small></div><button '+(own?'data-mkcancel="'+sel.id+'">Cancel listing':'data-mkbuy="'+sel.id+'" '+(!isCreator()&&S.credits<sel.price?'disabled':'')+'>Buy · '+fmt(sel.price)+' cr')+'</button></div>'})():'<div class="msg" style="word-break:normal">Tap a card to see it and buy it.</div>')+
+(MK.length?'<div class="mgrid">'+MK.map(l=>mkTile(l.key,0,'<div class="mp">'+fmt(l.price)+' cr</div>','data-mksel="'+l.id+'"')).join('')+'</div>':'<div class="msg">Nothing for sale yet. Be the first to list a card!</div>')
+}else{
+const sk=MKSEL&&S.found[MKSEL]?MKSEL:null,my=MK.filter(l=>l.seller===me);
+const p=sk?G.parseKey(sk.split('*')[0]):null;
+body=(sk?(()=>{const c=cardLine(sk);return '<div class="mdet" style="--c:'+c.c+'"><div class="me" style="font-size:44px">'+c.t.split(' ')[0]+'</div><div><b>'+c.t.split(' ').slice(1).join(' ')+'</b><br><small style="color:'+c.c+'">'+c.r+' · you own ×'+S.found[sk]+'</small></div></div><div class="row" style="flex-wrap:nowrap"><input id="mkp" type="number" min="1" placeholder="Price" value="'+(MKP||'')+'" style="min-width:0;flex:1"><button data-mksug="'+(p?SUGG(p.ti):100)+'" title="Suggested price">💡'+fmt(p?SUGG(p.ti):100)+'</button><button data-mklist="1">List</button></div>'})():'<div class="msg" style="word-break:normal">Tap one of your cards to sell it.</div>')+
 '<div class="msg" id="mkmsg"></div>'+
-(MK.length?MK.map(l=>{const c=cardLine(l.key);return '<div class="up"><div><b style="color:'+c.c+'">'+c.t+'</b><small>'+c.r+' · by '+esc(l.seller)+'</small></div><button '+(l.seller===me?'data-mkcancel="'+l.id+'">Cancel':'data-mkbuy="'+l.id+'" '+(!isCreator()&&S.credits<l.price?'disabled':'')+'>'+fmt(l.price)+' cr')+'</button></div>'}).join(''):'<div class="msg">Nothing for sale yet.</div>')}
-document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-mklist],[data-mkbuy],[data-mkcancel]');if(!b||busy)return;let j;
-if(b.dataset.mklist)j=await act('market/list',{key:$('mkc').value,price:$('mkp').value});else if(b.dataset.mkbuy)j=await act('market/buy',{id:b.dataset.mkbuy});else j=await act('market/cancel',{id:b.dataset.mkcancel});
-if(j&&j.error){const m=$('mkmsg');if(m)m.textContent=j.error;return}if(b.dataset.mkbuy)flash('🛒 Bought','from the market');mkT=0;MK=null;$('market').dataset.k='';marketLoad();render()});
-
-
+(my.length?'<div class="sub">Your listings ('+my.length+'/3)</div><div class="mgrid">'+my.map(l=>mkTile(l.key,0,'<div class="mp">'+fmt(l.price)+' cr</div>','data-mksel="'+l.id+'" data-mytab="1"')).join('')+'</div>':'')+
+'<div class="sub">Your cards</div>'+(mine.length?'<div class="mgrid">'+mine.map(x=>mkTile(x,0,'<div class="mp" style="color:var(--mut)">×'+S.found[x]+'</div>','data-mkown="'+esc(x)+'"')).join('')+'</div>':'<div class="msg">You have no cards to sell yet.</div>')}
+el.innerHTML=tabs+body+'<div class="msg" style="word-break:normal;font-size:11px">Sellers are paid in credits minus a 5% fee.</div>'}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-mklist],[data-mkbuy],[data-mkcancel],[data-mktab],[data-mksel],[data-mkown],[data-mksug]');if(!b)return;const R=()=>{$('market').dataset.k='';renderMarket()};
+if(b.dataset.mktab){MKTAB=b.dataset.mktab;MKSEL=null;MKP='';return R()}
+if(b.dataset.mksel){if(b.dataset.mytab){MKTAB='buy'}MKSEL=b.dataset.mksel;return R()}
+if(b.dataset.mkown){MKSEL=b.dataset.mkown;return R()}
+if(b.dataset.mksug){MKP=b.dataset.mksug;return R()}
+if(busy)return;let j;
+if(b.dataset.mklist){MKP=$('mkp').value;j=await act('market/list',{key:MKSEL,price:MKP})}else if(b.dataset.mkbuy)j=await act('market/buy',{id:b.dataset.mkbuy});else j=await act('market/cancel',{id:b.dataset.mkcancel});
+if(j&&j.error){const m=$('mkmsg')||$('market').querySelector('.msg');if(m)m.textContent=j.error;flash('🏪',j.error);return}
+if(b.dataset.mkbuy)flash('🛒 Bought','card added to your collection');if(b.dataset.mklist){flash('💰 Listed','your card is on the market');MKP=''}
+MKSEL=null;mkT=0;MK=null;marketLoad();render()});
 // ---- settings and offline earnings
 function renderSettings(){const el=$('settings');if(!el)return;const k=[MUTE,FXON,VIBON].join();if(el.dataset.k===k)return;el.dataset.k=k;
 const row=(id,t,on)=>'<div class="up"><div><b>'+t+'</b></div><button data-set="'+id+'">'+(on?'On':'Off')+'</button></div>';
@@ -990,6 +1008,11 @@ sched();setInterval(function(){var pg=pages.filter(function(p){return p.classLis
 })();
 </script>
 <style id="hubcss">
+.mtabs{display:flex;gap:8px;margin:0 0 6px}.mtabs button{flex:1;padding:8px;border-radius:12px;background:#1c1238;border:1px solid #f6c45333;color:var(--mut);font-weight:700}.mtabs button.on{background:linear-gradient(180deg,#f6c453,#b8862b);color:#2a1a00}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.mt{border:2px solid var(--c);border-radius:12px;background:linear-gradient(180deg,#2a1d52,#150c2b);text-align:center;padding:6px 2px;cursor:pointer;min-height:76px;box-shadow:0 0 8px -3px var(--c)}
+.mt .me{font-size:26px;line-height:1.1}.mt .mn{font-size:10px;line-height:1.1;margin:2px 0;color:#d6d9f2;overflow:hidden;max-height:22px}.mt .mp{font-size:11px;font-weight:800;color:var(--gold2)}
+.mdet{display:flex;align-items:center;gap:10px;border:2px solid var(--c);border-radius:14px;padding:8px;background:#1c1238;margin:6px 0}.mdet>div:nth-child(2){flex:1;min-width:0}
 .hub{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:6px}
 .hub button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:10px 6px;border-radius:16px;background:linear-gradient(180deg,#2a1d52,#1c1238);border:1px solid #f6c45355;color:var(--gold2);font-weight:700;font-size:13px}
 .hub button i{font-style:normal;font-size:28px;line-height:1}
