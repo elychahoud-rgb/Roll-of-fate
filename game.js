@@ -281,7 +281,8 @@ G.STREAK_BONUS={10:10,25:50,50:250,100:1000,250:5000};
 G.EVENTS=[{id:'lucky',n:'Lucky Week',e:'🍀',luck:2,inc:1,cr:1,boss:1,d:'Luck x2'},{id:'gold',n:'Gold Rush',e:'💰',luck:1,inc:2,cr:1,boss:1,d:'Points x2'},
 {id:'carn',n:'Credit Carnival',e:'🎉',luck:1,inc:1,cr:2,boss:1,d:'Credit drops x2'},{id:'war',n:'Boss Week',e:'⚔️',luck:1,inc:1,cr:1,boss:2,d:'Boss damage x2'},
 {id:'mega',n:'Mega Week',e:'🌈',luck:1.5,inc:1.5,cr:1.5,boss:1.5,d:'Everything x1.5'}];
-G.event=now=>G.EVENTS[Math.floor(now/(7*864e5))%G.EVENTS.length];
+G.XMAS={id:'xmas',n:'Christmas Festival',e:'🎄',luck:2,inc:2,cr:2,boss:2,d:'Everything x2'};
+G.event=now=>{const d=new Date(now),m=d.getUTCMonth(),dd=d.getUTCDate();if((m===11&&dd>=20)||(m===0&&dd<=2))return G.XMAS;return G.EVENTS[Math.floor(now/(7*864e5))%G.EVENTS.length]};
 // ---- pets
 G.PETS=[
 {id:'sprout',n:'Sprout',e:'🌱',r:0,t:'luck',v:.05},{id:'pebble',n:'Pebble',e:'🪨',r:0,t:'inc',v:.10},{id:'cub',n:'Cub',e:'🐻',r:0,t:'boss',v:.10},{id:'mouse',n:'Coin Mouse',e:'🐭',r:0,t:'cr',v:.10},

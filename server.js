@@ -111,7 +111,7 @@ function meView(k, u) {
   const av = {};
   [].concat(u.friends, u.incoming, u.outgoing).forEach(x => { const o = db.users[x]; if (o && o.state && o.state.avatar) av[o.name] = o.state.avatar; });
   const titles = {}; [u.name].concat(u.friends.map(nm)).forEach(n => { const o = db.users[key(n)]; if (o && o.state) titles[n] = G.title(o.state, o.champ); });
-  return { user: u.name, titles, needEmail: !u.email, ver: u.ver, state: u.state, av, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
+  return { user: u.name, offline: Math.floor(u.pendOff || 0), titles, needEmail: !u.email, ver: u.ver, state: u.state, av, friends: u.friends.map(nm), incoming: u.incoming.map(nm), outgoing: u.outgoing.map(nm), trades };
 }
 
 
@@ -208,10 +208,14 @@ const makeGift = (type, val) => { const p = type + '|' + val + '|' + crypto.rand
 function accrue(u, now) {
   const S = u.state, dt = Math.min(12, Math.max(0, (now - (u.acc || now)) / 1000));
   u.acc = now;
+  const gap = (now - (u.lastSeen || now)) / 1000;
+  if (gap > 120) u.pendOff = (u.pendOff || 0) + G.income(S) * Math.min(gap, 7200) * 0.5;
+  u.lastSeen = now;
   const inc = G.income(S); S.coins += inc * dt; G.trackHi(S);
 }
 const ACTIONS = {
   ping: (S, b, c) => ({ ok: true }),
+  'offline/claim': (S, b, c) => { const g = Math.floor(c.u.pendOff || 0); c.u.pendOff = 0; S.coins += g; return { ok: true, gain: g }; },
   roll: (S, b, c) => {
     const min = G.delay(S) * 0.5;
     if (c.u.lastRoll && c.now - c.u.lastRoll < min) return { error: 'Too fast' };
