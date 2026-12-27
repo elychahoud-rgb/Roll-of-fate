@@ -14,7 +14,11 @@ const PAGE = path.join(__dirname, 'index.html');
 const GAME = path.join(__dirname, 'game.js');
 
 let db = { users: {}, sessions: {}, trades: {}, nextTrade: 1, codes: {}, giftKey: '' };
-try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch (e) {}
+let loaded = false;
+for (const f of [DB_FILE, DB_FILE + '.bak']) {
+  if (loaded) break;
+  try { db = Object.assign(db, JSON.parse(fs.readFileSync(f, 'utf8'))); loaded = true; if (f !== DB_FILE) console.error('Recovered data from backup'); } catch (e) {}
+}
 if (!db.giftKey) { db.giftKey = crypto.randomBytes(24).toString('hex'); }
 const GIFT_KEY = process.env.GIFT_KEY || db.giftKey;
 for (const u of Object.values(db.users)) { u.state = G.norm(u.state); G.trackHi(u.state); u.acc = Date.now(); }
@@ -28,6 +32,10 @@ function flush() {
 }
 const persist = () => { dirty = true; };
 setInterval(flush, 2000);
+// keep a backup copy every 10 minutes so a bad write can never lose every account
+setInterval(() => { try { if (fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, DB_FILE + '.bak'); } catch (e) {} }, 10 * 60 * 1000);
+process.on('uncaughtException', e => console.error('uncaught', e));
+process.on('unhandledRejection', e => console.error('unhandled', e));
 ['SIGTERM', 'SIGINT'].forEach(s => process.on(s, () => { flush(); process.exit(0); }));
 
 const send = (res, code, obj) => {
