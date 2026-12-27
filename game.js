@@ -141,8 +141,8 @@ const AVATARS=[
 AVATARS.forEach(a=>a.p*=2);
 const AV=G.AV={};AVATARS.forEach(a=>AV[a.id]=a);G.AVATARS=AVATARS;
 G.MUTS=[
-{id:'cosmic',n:'Cosmic',i:'🌌',o:20000,m:5e8,cap:.02,c:'#b36bff'},{id:'rainbow',n:'Rainbow',i:'🌈',o:2000,m:1.5e8,cap:.05,c:'#ff7bd5'},
-{id:'diamond',n:'Diamond',i:'💎',o:200,m:5e5,cap:.1,c:'#7fe8ff'},{id:'golden',n:'Golden',i:'🌟',o:40,m:2e7,cap:.2,c:'#ffb02e'},{id:'shiny',n:'Shiny',i:'✨',o:8,m:1e5,cap:.3,c:'#ffe27a'}];
+{id:'cosmic',n:'Cosmic',i:'🌌',o:20000,q:1.5e6,m:5e8,cap:.02,c:'#b36bff'},{id:'rainbow',n:'Rainbow',i:'🌈',o:2000,q:150000,m:1.5e8,cap:.05,c:'#ff7bd5'},
+{id:'diamond',n:'Diamond',i:'💎',o:200,q:15000,m:5e5,cap:.1,c:'#7fe8ff'},{id:'golden',n:'Golden',i:'🌟',o:40,q:1500,m:2e7,cap:.2,c:'#ffb02e'},{id:'shiny',n:'Shiny',i:'✨',o:8,q:150,m:1e5,cap:.3,c:'#ffe27a'}];
 const MUTS=G.MUTS,MUT=G.MUT={};MUTS.forEach(x=>MUT[x.id]=x);
 G.CR_DROP=[0,0,2,10,50,200,1000,10000,1000000];G.MUT_DROP={shiny:4,golden:20,diamond:100,rainbow:500,cosmic:5000};
 G.QPOOL=[
@@ -235,7 +235,7 @@ const potOn=(S,id)=>(S.pot&&S.pot[id]||0)>G.nowFn();G.potOn=potOn;
 G.luck=S=>isCreator(S)?G.CREATOR_LUCK:(1+G.petB(S,'luck'))*(1+.03*S.gb)*G.event(G.nowFn()).luck*(1+S.lv.luck)*(1+S.rebirths*.5)*G.biome(G.nowFn()).luck*(potOn(S,'lk2')?2:1)*(potOn(S,'lk5')?5:1)*(1+.25*S.vault.luck);
 G.cost=(S,u)=>Math.floor(3*u.base*Math.pow(u.mult,S.lv[u.id]));
 G.delay=S=>Math.max(250,Math.round((900-S.lv.speed*80)*(potOn(S,'sp')?.5:1)));
-G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)*(potOn(S,'mt_'+x.id)?10:1)/x.o);
+G.mutP=(S,x)=>Math.min(x.cap,G.luck(S)*(potOn(S,'mt_'+x.id)?10:1)/x.q);
 G.pickMut=S=>{let u=G.rnd();for(const x of MUTS){const p=G.mutP(S,x);if(u<p)return x;u-=p}return null};
 G.baseKey=k=>k.split('*')[0];
 G.oddsOfKey=k=>{const a=k.split('*'),n=ODDS[a[0]];return n?n*(a[1]&&MUT[a[1]]?MUT[a[1]].m:1):0};
