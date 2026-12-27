@@ -202,6 +202,19 @@ const ACT_MARKET = {
   }
 };
 
+
+// ---- password reset by email (sends through Resend: set RESEND_API_KEY and MAIL_FROM on the server)
+async function sendMail(to, subject, text) {
+  if (!process.env.RESEND_API_KEY) { console.log('[mail not configured] to=' + to + ' :: ' + text); return false; }
+  try {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.MAIL_FROM || 'Roll of Fate <onboarding@resend.dev>', to: [to], subject, text }) });
+    if (!r.ok) console.error('mail failed', r.status, await r.text());
+    return r.ok;
+  } catch (e) { console.error('mail error', e); return false; }
+}
+const resetHits = {};
+
 // ---- game actions (the server is the only place game state changes)
 const hashHex = t => crypto.createHash('sha256').update(t).digest('hex');
 const RANK_HASH = {
@@ -379,6 +392,34 @@ async function api(req, res, route) {
     db.users[key(name)] = { name, email, salt, hash: hashPw(pw, salt).toString('hex'), state: (() => { const st = G.fresh(); const p = (Array.isArray(body.themes) ? body.themes : []).filter((t, i, a) => G.THEMES[t] && a.indexOf(t) === i).slice(0, 11); if (p.length) { st.themes = p; st.theme = p[0]; } return st; })(), acc: Date.now(), ver: 0, friends: [], incoming: [], outgoing: [] };
     persist();
     return send(res, 200, { token: newSession(key(name)) });
+  }
+  if (route === 'forgot') {
+    const email = String(body.email || '').trim().toLowerCase(), now = Date.now();
+    const hits = (resetHits[ip] = (resetHits[ip] || []).filter(t => now - t < 3600e3));
+    if (hits.length >= 5) return fail(res, 429, 'Too many requests. Try again in an hour.');
+    hits.push(now);
+    const u = email && Object.values(db.users).find(x => x.email === email);
+    if (u && !u.banned && now - (u.lastReset || 0) > 60e3) {
+      u.lastReset = now;
+      const tok = crypto.randomBytes(24).toString('hex');
+      if (!db.resets) db.resets = {};
+      for (const h of Object.keys(db.resets)) if (db.resets[h].exp < now || db.resets[h].u === key(u.name)) delete db.resets[h];
+      db.resets[hashHex(tok)] = { u: key(u.name), exp: now + 30 * 60e3 };
+      persist();
+      const base = process.env.PUBLIC_URL || ('https://' + req.headers.host);
+      sendMail(u.email, 'Reset your Roll of Fate password', 'Hi ' + u.name + ',\n\nSomeone asked to reset the password for your Roll of Fate account (username: ' + u.name + ').\n\nOpen this link to choose a new password (valid for 30 minutes):\n' + base + '/?reset=' + tok + '\n\nIf this was not you, ignore this email. Your password stays the same.');
+    }
+    return send(res, 200, { ok: true });
+  }
+  if (route === 'reset') {
+    const rec = db.resets && db.resets[hashHex(String(body.token || ''))], pw = String(body.pass || '');
+    if (!rec || rec.exp < Date.now() || !db.users[rec.u]) return fail(res, 400, 'This reset link is invalid or has expired. Request a new one.');
+    if (pw.length < 6 || pw.length > 64) return fail(res, 400, 'Password must be 6-64 characters');
+    const t = db.users[rec.u];
+    t.salt = crypto.randomBytes(16).toString('hex'); t.hash = hashPw(pw, t.salt).toString('hex');
+    for (const tok of Object.keys(db.sessions)) if (db.sessions[tok].u === rec.u) delete db.sessions[tok];
+    delete db.resets[hashHex(String(body.token))]; persist();
+    return send(res, 200, { ok: true, user: t.name });
   }
   if (route === 'login') {
     if (tooMany(ip)) return fail(res, 429, 'Too many attempts. Try again later.');

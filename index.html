@@ -499,15 +499,23 @@ function renderGate(){
 const g=$('gate'),on=!TOKEN;g.style.display=on?'flex':'none';$('app').style.display=on?'none':'';
 if(!on)return;
 showTab('g');
-if(gateBuilt){$('ap').value='';return}
+if(gateBuilt){if($('ap'))$('ap').value='';return}
 gateBuilt=true;
 g.innerHTML='<div class="gbox authcard"><div class="alogo">🎲</div><h1>Roll of Fate</h1><div class="atabs"><button id="tin" class="on">Sign in</button><button id="tup">Sign up</button></div>'+
 '<label class="alab">Username</label><input id="au" placeholder="Username" autocapitalize="none" autocomplete="username">'+
 '<label class="alab">Password</label><input id="ap" type="password" placeholder="Password" autocomplete="current-password">'+
 '<div id="sufields" style="display:none"><label class="alab">Email</label><input id="ae" type="email" placeholder="you@example.com" autocapitalize="none" autocomplete="email"><label class="alab">Pick your favorite things</label><div class="gpick" id="gpick">'+Object.entries(THEMES).filter(([id])=>id!=='classic').map(([id,t])=>'<button data-p="'+id+'">'+t.e+' '+t.n+'</button>').join('')+'</div></div>'+
-'<div class="row"><button id="alog">Sign in</button><button id="areg" style="display:none">Sign up</button></div><div class="msg err" id="amsg"></div><div class="aterms">New here? Choose <b>Sign up</b>. You need an email to create an account.</div></div>';
+'<div class="row"><button id="alog">Sign in</button><button id="areg" style="display:none">Sign up</button></div><div class="msg err" id="amsg"></div><div class="aforgot"><a href="#" id="afg">Forgot password?</a></div><div id="fgbox" style="display:none"><label class="alab">Your account email</label><input id="afe" type="email" placeholder="you@example.com" autocapitalize="none"><div class="row"><button id="afsend">Send reset link</button></div></div><div class="aterms">New here? Choose <b>Sign up</b>. You need an email to create an account.</div></div>';
 const mode=up=>{$('sufields').style.display=up?'':'none';$('alog').style.display=up?'none':'';$('areg').style.display=up?'':'none';$('tin').classList.toggle('on',!up);$('tup').classList.toggle('on',up);$('amsg').textContent='';$('ap').autocomplete=up?'new-password':'current-password'};
 $('tin').onclick=()=>mode(false);$('tup').onclick=()=>mode(true);
+$('afg').onclick=e=>{e.preventDefault();const o=$('fgbox').style.display==='none';$('fgbox').style.display=o?'':'none'};
+$('afsend').onclick=async()=>{const m=$('amsg');m.style.color='';m.textContent='';const em=$('afe').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){m.textContent='Enter the email you signed up with.';return}
+try{await api('forgot',{email:em});m.style.color='#7be28f';m.textContent='If an account uses that email, we sent a reset link. Check your inbox (and spam).'}catch(e){m.textContent=e.message}};
+const rt=new URLSearchParams(location.search).get('reset');
+if(rt){history.replaceState(null,'',location.pathname);$('gate').querySelector('.authcard').innerHTML='<div class="alogo">🔑</div><h1>New password</h1><label class="alab">Choose a new password</label><input id="rp1" type="password" placeholder="New password (6+ characters)" autocomplete="new-password"><label class="alab">Repeat it</label><input id="rp2" type="password" placeholder="Repeat password" autocomplete="new-password"><div class="row"><button id="rpgo">Change password</button></div><div class="msg err" id="amsg"></div>';
+$('rpgo').onclick=async()=>{const m=$('amsg');m.style.color='';m.textContent='';if($('rp1').value!==$('rp2').value){m.textContent='The passwords do not match.';return}
+try{const j=await api('reset',{token:rt,pass:$('rp1').value});$('gate').querySelector('.authcard').innerHTML='<div class="alogo">✅</div><h1>Password changed</h1><div class="gsub" style="text-align:center">Your password for <b>'+esc(j.user)+'</b> was changed. Press log in to play.</div><div class="row"><button id="rplogin">Log in</button></div>';
+$('rplogin').onclick=()=>{gateBuilt=false;renderGate();setTimeout(()=>{if($('au'))$('au').value=j.user},50)}}catch(e){m.textContent=e.message}};return}
 const go=async reg=>{const m=$('amsg');m.textContent='';const u=$('au').value.trim(),p=$('ap').value;
 if(!u||!p){m.textContent='Enter a username and password.';return}
 const em=$('ae').value.trim();if(reg&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){m.textContent='Enter a valid email to create an account.';return}
@@ -1080,5 +1088,6 @@ body.oncards .stat.s2{display:none}
 .authcard .msg.err{color:#ff7a7a;text-align:left}
 </style>
 <style id="polish">#stats .li{padding:3px 6px!important;font-size:13px;min-height:0}#potions .up{padding:6px 10px!important;margin-bottom:5px!important}</style>
+<style id="fgcss">.aforgot{text-align:center;margin-top:6px}.aforgot a{color:#6f9bff;font-size:13px;text-decoration:none}</style>
 </body>
 </html>
