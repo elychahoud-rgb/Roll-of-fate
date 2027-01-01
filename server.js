@@ -285,6 +285,8 @@ const ACTIONS = {
   'market/cancel': (S, b, c) => ACT_MARKET['market/cancel'](S, b, c),
   'market/buy': (S, b, c) => ACT_MARKET['market/buy'](S, b, c),
   'craft': (S, b) => G.craft(S, String(b.key || '')),
+  'index/claim': (S, b) => G.claimIndex(S, b.n),
+  'merchant/buy': (S, b, c) => G.buyMerchant(S, b.i, c.now),
   'dshop/buy': (S, b, c) => G.buyShop(S, b.i, c.now),
   'boss/claim': (S, b, c) => {
     const slot = Math.floor(+b.slot), run = db.boss && db.boss[slot];

@@ -210,6 +210,8 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;le
 <div id="inv"></div>
 <h2>Pets <small style="font-size:11px;color:var(--mut);font-weight:400">hatch eggs · level up as you roll</small></h2>
 <div id="pets"></div>
+<h2>Wandering merchant <small style="font-size:11px;color:var(--mut);font-weight:400">new deals every 20 min</small></h2>
+<div id="merch"></div>
 <h2>Daily shop <small style="font-size:11px;color:var(--mut);font-weight:400">3 cards · resets every day</small></h2>
 <div id="dshop"></div>
 <h2>Crafting <small style="font-size:11px;color:var(--mut);font-weight:400">5 copies → 1 card one rarity higher</small></h2>
@@ -636,7 +638,8 @@ return '<div class="up"><div><b>'+q.t+'</b><small>'+p+' / '+q.n+' · +'+q.r+' cr
 const done=ACH.filter(a=>a.ok(S));
 h+='<h2>Achievements ('+done.length+'/'+ACH.length+')</h2><div class="achgrid">'+ACH.slice().sort((a,b)=>((b.ok(S)&&S.ach[b.id]!==2)-(a.ok(S)&&S.ach[a.id]!==2))||((a.ok(S)&&S.ach[a.id]===2)-(b.ok(S)&&S.ach[b.id]===2))).map(a=>{const ok=a.ok(S),cl=S.ach[a.id]===2;
 return '<div class="up" style="'+(ok?'':'opacity:.55')+'"><div><b>'+(cl?'✅ ':ok?'🎁 ':'🔒 ')+a.n+'</b><small>'+a.d+' · +'+fmt(a.r)+' credits</small></div><button data-a="'+a.id+'" '+(ok&&!cl?'':'disabled')+'>'+(cl?'Done':ok?'Claim':'Locked')+'</button></div>'}).join('');
-h+='</div><h2>Boss fight</h2><div class="box" id="bossbox">'+bossHTML()+'</div>';
+h+='</div><h2>Card index ('+G.indexCount(S)+'/'+Object.keys(G.ODDS).length+')</h2>'+G.INDEX_MS.map(m=>{const ok=G.indexCount(S)>=m.n,cl=S.idx.includes(m.n);return '<div class="up"><div><b>'+(cl?'✅ ':ok?'🎁 ':'🔒 ')+'Find '+m.n+' different cards</b><small>+'+fmt(m.cr)+' credits'+(m.ch?' · +'+m.ch+' chests':'')+'</small></div><button data-ix="'+m.n+'" '+(ok&&!cl?'':'disabled')+'>'+(cl?'Done':ok?'Claim':'Locked')+'</button></div>'}).join('');
+h+='<h2>Boss fight</h2><div class="box" id="bossbox">'+bossHTML()+'</div>';
 const g=$('goals');g.innerHTML=h;
 const rbGo=(m)=>{if(S.rbSure!==m){S.rbSure=m;renderGoals(true);setTimeout(()=>{S.rbSure=0;if(curPage==='goals')renderGoals(true)},4000);return}S.rbSure=0;doRebirth(m===2)};$('rbbtn').onclick=()=>rbGo(1);$('rbmax').onclick=()=>rbGo(2);
 g.querySelectorAll('[data-flip]').forEach(b=>b.onclick=async()=>{const j=await act('flip',{bet:b.dataset.flip});if(!j.error){SFX.reveal(j.win?5:1);try{navigator.vibrate&&navigator.vibrate(j.win?[40,30,80]:30)}catch(e){}}render();renderGoals(true);$('flipmsg').textContent=j.error||(j.win?'🪙 You won '+fmt(j.bet)+' points!':'💀 You lost '+fmt(j.bet)+' points.')});
@@ -648,6 +651,7 @@ if(j.error){w.textContent='🎰';$('whmsg').textContent=j.error;b.disabled=false
 w.textContent=G.WHEEL[j.prize].e;SFX.reveal(j.prize>=4&&j.prize<=5?6:3);render();renderGoals(true);$('whl').textContent=G.WHEEL[j.prize].e;$('whmsg').textContent='You won '+j.label+'!'};
 $('dbtn').onclick=async()=>{const j=await act('daily');if(!j.error)SFX.buy();render();renderGoals(true)};
 g.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const j=await act('quest/claim',{id:b.dataset.q});if(!j.error)SFX.buy();render();renderGoals(true)});
+g.querySelectorAll('[data-ix]').forEach(b=>b.onclick=async()=>{const j=await act('index/claim',{n:b.dataset.ix});if(!j.error){SFX.buy();flash('📖 Index reward','+'+fmt(j.credits)+' credits'+(j.chests?' +'+j.chests+' chests':''))}render();renderGoals(true)});
 g.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const j=await act('ach/claim',{id:b.dataset.a});if(!j.error)SFX.buy();render();renderGoals(true)})}
 let ranksT=null;
 async function loadRanks(){clearTimeout(ranksT);if(curPage!=='ranks')return;
@@ -786,13 +790,18 @@ let dsSig='',crSig='';
 function renderDShop(){const el=$('dshop');if(!el)return;const now=Date.now(),day=G.dayStr(now),bought=S.shop.day===day?S.shop.b:[0,0,0];
 const sig=day+bought.join('')+Math.floor(S.credits)+S.rank;if(sig===dsSig)return;dsSig=sig;
 el.innerHTML=G.shopOffers(now).map((o,i)=>'<div class="up"><div><b>'+o.e+' '+esc(o.name)+'</b><small>'+TB[o.ti].n+' · '+THEMES[o.th].n+'</small></div><button data-ds="'+i+'" '+(bought[i]||(!isCreator()&&S.credits<o.price)?'disabled':'')+'>'+(bought[i]?'Sold out':isCreator()?'Free':fmt(o.price)+' cr')+'</button></div>').join('')}
+let mrSig='';
+function renderMerch(){const el=$('merch');if(!el)return;const now=Date.now(),m=G.merchant(now),bought=S.mer.slot===m.slot?S.mer.b:[0,0,0],left=Math.max(0,Math.ceil((m.end-now)/60000));
+const sig=m.slot+bought.join('')+Math.floor(S.credits)+S.rank+left;if(sig===mrSig)return;mrSig=sig;
+el.innerHTML=m.offers.map((o,i)=>'<div class="up"><div><b>'+o.e+' '+esc(o.n)+'</b><small>leaves in '+left+' min</small></div><button data-mb="'+i+'" '+(bought[i]||(!isCreator()&&S.credits<o.price)?'disabled':'')+'>'+(bought[i]?'Sold out':isCreator()?'Free':fmt(o.price)+' cr')+'</button></div>').join('')}
 function renderCraft(){const el=$('craft');if(!el)return;const list=Object.keys(S.found).filter(k=>!k.includes('*')&&S.found[k]>=G.CRAFT_N).map(k=>({k,p:G.parseKey(k)})).filter(x=>x.p&&x.p.ti<=5);
 const sig=list.map(x=>x.k+S.found[x.k]).join();if(sig===crSig)return;crSig=sig;
 el.innerHTML=list.length?list.map(x=>'<div class="up"><div><b>'+x.p.it[0]+' '+esc(x.p.it[1])+' ×'+S.found[x.k]+'</b><small>'+TB[x.p.ti].n+' → random '+TB[x.p.ti+1].n+'</small></div><button data-cr="'+esc(x.k)+'">Craft</button></div>').join(''):'<div class="msg">Collect 5 copies of any card below Divine (not mutated) to craft one rarity higher.</div>'}
-document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ds],[data-cr]');if(!b||busy)return;
-if(b.dataset.ds!==undefined){const j=await act('dshop/buy',{i:+b.dataset.ds});if(!j.error&&true)flash('🛒 Bought',j.e+' '+j.name)}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ds],[data-cr],[data-mb]');if(!b||busy)return;
+if(b.dataset.mb!==undefined){const j=await act('merchant/buy',{i:+b.dataset.mb});if(!j.error)flash('🧙 Merchant',j.e+' '+j.name)}
+else if(b.dataset.ds!==undefined){const j=await act('dshop/buy',{i:+b.dataset.ds});if(!j.error&&true)flash('🛒 Bought',j.e+' '+j.name)}
 else{const j=await act('craft',{key:b.dataset.cr});if(!j.error&&true)flash('🧩 Crafted',j.e+' '+j.name+' ('+TB[j.ti].n+')'+(j.isNew?' NEW!':''))}
-dsSig=crSig='';render()});
+dsSig=crSig=mrSig='';render()});
 
 function resetStage(){$('iname').textContent='Ready to roll';$('emoji').textContent='❔';$('irar').textContent='';$('iodds').textContent='';$('extra').textContent='';$('stage').style.boxShadow='none';$('stage').style.background='';$('stage').style.borderColor=''}
 function renderThemes(){
@@ -804,7 +813,7 @@ $('thsel').onchange=async()=>{const v=$('thsel').value;if(v==='__more'){themeSig
 if($('thbtn'))$('thbtn').onclick=async()=>{if(busy)return;const j=await act('theme/unlock',{id:$('thadd').value});if(j.error){$('thmsg').textContent=j.error;return}resetStage();render();renderStaff()}}
 function render(){
 const r=rk();
-renderAvatars();renderPotions();renderVault();renderDShop();renderCraft();renderPets();renderInv();renderStats();renderSettings();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
+renderAvatars();renderPotions();renderVault();renderMerch();renderDShop();renderCraft();renderPets();renderInv();renderStats();renderSettings();renderExtra();renderBiome();S.ips=income();updBadge();if(curPage==='goals')renderGoals();
 renderThemes();$('colname').textContent='- '+THEMES[CUR].e+' '+THEMES[CUR].n;
 $('coins').textContent=fmt(S.coins);$('credits').textContent=fmt(S.credits);$('rolls').textContent=S.rolls.toLocaleString();
 $('ips').textContent='+'+fmt(income());$('luckv').textContent='x'+luck().toLocaleString();

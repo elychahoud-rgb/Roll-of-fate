@@ -178,7 +178,7 @@ const ACH=G.ACH=[
 {id:'th3',n:'Collector',d:'Unlock 3 collections',r:100,ok:S=>S.themes.length>=3},
 {id:'th6',n:'Hoarder',d:'Unlock 6 collections',r:400,ok:S=>S.themes.length>=6}];
 
-G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},pot:{},pity:{div:0,sec:0},streak:0,bestStreak:0,chests:0,chestsOpened:0,wheel:{last:''},vault:{inc:0,luck:0},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}},sea:{m:'',s:0},pets:{own:{},act:''},gb:0,inv:{up:0,ever:0},shop:{day:'',b:[0,0,0]},bc:[]});
+G.fresh=()=>({coins:0,credits:0,rolls:0,lv:{luck:0,speed:0,bonus:0,auto:0},found:{},rank:'',theme:'classic',themes:['classic'],avatar:'rookie',avatars:['rookie'],rebirths:0,ips:0,hi:{tier:-1,mut:0,ips:0},pot:{},pity:{div:0,sec:0},streak:0,bestStreak:0,chests:0,chestsOpened:0,wheel:{last:''},vault:{inc:0,luck:0},ach:{},daily:{last:'',streak:0},q:{day:'',prog:{},claimed:{}},sea:{m:'',s:0},pets:{own:{},act:''},gb:0,inv:{up:0,ever:0},shop:{day:'',b:[0,0,0]},bc:[],idx:[],mer:{slot:0,b:[0,0,0]}});
 const num=(v,max)=>{v=Number(v);return Number.isFinite(v)&&v>0?Math.min(v,max||1e300):0};
 // Make any state object valid (used for old accounts too).
 G.norm=function(x){
@@ -200,6 +200,8 @@ const sh=S.shop||{};S.shop={day:typeof sh.day==='string'?sh.day.slice(0,10):'',b
 const pt=S.pets||{},po2={};for(const p of G.PETS)if(pt.own&&pt.own[p.id]!==undefined)po2[p.id]=Math.floor(num(pt.own[p.id],1e9));S.pets={own:po2,act:po2[pt.act]!==undefined?pt.act:''};S.gb=Math.floor(num(S.gb,30));
 const iv=S.inv||{};S.inv={up:Math.max(0,Math.min(8,Math.floor(num(iv.up,8)))),ever:Math.floor(num(iv.ever,1e9))};
 S.bc=(Array.isArray(S.bc)?S.bc:[]).filter(Number.isInteger).slice(-12);
+S.idx=(Array.isArray(S.idx)?S.idx:[]).filter((n,i,a)=>G.INDEX_MS.some(m=>m.n===n)&&a.indexOf(n)===i);
+const me=S.mer||{};S.mer={slot:Math.floor(num(me.slot,1e9)),b:[0,1,2].map(i=>me.b&&me.b[i]?1:0)};
 return S};
 const isCreator=S=>S.rank==='creator';G.isCreator=isCreator;
 G.CREATOR_LUCK=1e6;
@@ -414,5 +416,27 @@ S.daily.streak=S.daily.last===dayStr(now-864e5)?S.daily.streak+1:1;S.daily.last=
 G.claimQuest=function(S,id,now){G.ensureDay(S,now);const q=G.todaysQuests(now).find(x=>x.id===id);
 if(!q||S.q.claimed[id]||(S.q.prog[q.k]||0)<q.n)return {error:'Not ready'};S.q.claimed[id]=1;S.credits+=q.r*2;return {ok:true}};
 G.claimAch=function(S,id){const a=ACH.find(x=>x.id===id);if(!a||!a.ok(S)||S.ach[id]===2)return {error:'Not ready'};S.ach[id]=2;S.credits+=a.r*2;return {ok:true}};
+
+// Collection index: rewards for how many different cards you have found.
+G.INDEX_MS=[{n:10,cr:300,ch:0},{n:25,cr:1500,ch:1},{n:50,cr:6000,ch:2},{n:100,cr:25000,ch:3},{n:150,cr:80000,ch:4},{n:200,cr:200000,ch:6},{n:231,cr:1000000,ch:10}];
+G.indexCount=S=>{const s=new Set();for(const k in S.found)s.add(k.split('*')[0]);return s.size};
+G.claimIndex=function(S,n){n=Math.floor(Number(n));const m=G.INDEX_MS.find(x=>x.n===n);if(!m||G.indexCount(S)<n||S.idx.includes(n))return {error:'Not ready'};S.idx.push(n);S.credits+=m.cr;S.chests=Math.min(999,S.chests+m.ch);return {ok:true,credits:m.cr,chests:m.ch}};
+// Wandering merchant: new offers every 20 minutes, each can be bought once.
+G.MER_MS=20*60000;
+G.merchant=now=>{const slot=Math.floor(now/G.MER_MS);
+const h=n=>{let x=(slot*2654435761+n*40503)>>>0;x^=x>>>13;x=Math.imul(x,1274126177)>>>0;return (x^(x>>>16))>>>0};
+const pot=G.POTIONS[h(1)%G.BASE_POTIONS],ch=2+h(2)%3;
+return {slot,end:(slot+1)*G.MER_MS,offers:[
+{t:'p',id:pot.id,e:pot.e,n:pot.n+' x3 time',price:Math.ceil(pot.cost*2)},
+{t:'c',e:'🎁',n:ch+' mystery chests',ch,price:150*ch},
+{t:'x',e:'💰',n:'1 hour of points',price:400}]}};
+G.buyMerchant=function(S,i,now){i=Math.floor(Number(i));if(!(i>=0&&i<3))return {error:'Bad item'};const m=G.merchant(now);if(S.mer.slot!==m.slot)S.mer={slot:m.slot,b:[0,0,0]};
+if(S.mer.b[i])return {error:'Sold out'};const o=m.offers[i];
+if(S.rank!=='creator'){if(S.credits<o.price)return {error:'Not enough credits'};S.credits-=o.price}
+S.mer.b[i]=1;
+if(o.t==='p'){const p=G.POTIONS.find(x=>x.id===o.id),cur=Math.max(now,S.pot[o.id]||0);S.pot[o.id]=Math.min(cur+p.dur*3000,now+3.6e6)}
+else if(o.t==='c')S.chests=Math.min(999,S.chests+o.ch);
+else S.coins+=Math.max(1000,G.income(S)*3600);
+return {ok:true,e:o.e,name:o.n}};
 if(typeof module!=='undefined'&&module.exports)module.exports=G;else root.G=G;
 })(typeof window!=='undefined'?window:globalThis);
